@@ -27,6 +27,9 @@ import { migrationOffered } from "../orchardMigration/migrationOffered";
 import {
   ArrowRightLeftIcon,
   BookUserIcon,
+  AtSignIcon,
+  ContactRoundIcon,
+  FilePenLineIcon,
   CheckIcon,
   CircleXIcon,
   DownloadIcon,
@@ -571,6 +574,31 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
           iconname={BookUserIcon}
           compact={rail}
         />
+        {walletReady && currentWallet.chain_name === ServerChainNameEnum.testChainName && (
+          <>
+            <SidebarMenuItem
+              name={t("zns.profile")}
+              routeName={routes.ZNS_PROFILE}
+              currentRoute={location.pathname}
+              iconname={ContactRoundIcon}
+              compact={rail}
+            />
+            <SidebarMenuItem
+              name={t("zns.my-name")}
+              routeName={routes.ZNS_NAME}
+              currentRoute={location.pathname}
+              iconname={AtSignIcon}
+              compact={rail}
+            />
+            <SidebarMenuItem
+              name={t("zns.petitions")}
+              routeName={routes.ZNS_PETITIONS}
+              currentRoute={location.pathname}
+              iconname={FilePenLineIcon}
+              compact={rail}
+            />
+          </>
+        )}
       </nav>
 
       <div className={styles.bottom}>

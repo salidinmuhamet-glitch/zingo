@@ -96,6 +96,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
 
   const [selectedServer, setSelectedServer] = useState<string>("");
   const [selectedChain, setSelectedChain] = useState<ServerChainNameEnum | "">("");
+  const [testnetOnly, setTestnetOnly] = useState(false);
   const [selectedSelection, setSelectedSelection] = useState<ServerSelectionEnum | "">("");
 
   const [autoServer, setAutoServer] = useState<string>("");
@@ -278,6 +279,7 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
     (async () => {
       // Try to read the default server
       const settings = await ipcRenderer.invoke("loadSettings");
+      setTestnetOnly(settings.znsTestnet === true);
       const currServer: string = currentWallet ? currentWallet.uri : settings.serveruri;
       const currChain: ServerChainNameEnum = currentWallet ? currentWallet.chain_name : settings.serverchain_name;
       const currSelection: ServerSelectionEnum = currentWallet ? currentWallet.selection : settings.serverselection;
@@ -994,11 +996,14 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
             label={t("addwallet.network")}
             value={selectedChain}
             onChange={(c) => c && changeChain(c)}
-            options={[
-              ServerChainNameEnum.mainChainName,
-              ServerChainNameEnum.testChainName,
-              ServerChainNameEnum.regtestChainName,
-            ].map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
+            options={(testnetOnly
+              ? [ServerChainNameEnum.testChainName]
+              : [
+                  ServerChainNameEnum.mainChainName,
+                  ServerChainNameEnum.testChainName,
+                  ServerChainNameEnum.regtestChainName,
+                ]
+            ).map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
           />
         </div>
         {restoring && newWalletType !== "file" ? (

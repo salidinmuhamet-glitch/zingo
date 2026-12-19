@@ -120,6 +120,56 @@ describe("SendConfirmModal", () => {
     expect(screen.getByText("Confirm Transaction")).toBeInTheDocument();
   });
 
+  it("disables confirmation when a testnet name changed before review", () => {
+    const props = makeProps({ toaddr: { to: "utest1old", znsAlias: "alice.zec" } });
+    const id = props.sendPageState.toaddrs[0].id;
+    const currentWallet = { ...mainnetWallet, chain_name: ServerChainNameEnum.testChainName };
+    render(
+      <SendConfirmModal {...props} znsChecks={{ [id]: { kind: "blocked", alias: "alice.zec", reason: "changed" } }} />,
+      { contextOverrides: { currentWallet } },
+    );
+    expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("The address changed");
+  });
+
+  it("holds the confirmation until the requested profile has been checked against the recipient", async () => {
+    const props = makeProps({ toaddr: { to: "utest1alice", znsAlias: "alice.zec" } });
+    const currentWallet = { ...mainnetWallet, chain_name: ServerChainNameEnum.testChainName };
+    const { ipcRenderer } = jest.requireMock("../../../electronBridge");
+    let finish!: (answer: unknown) => void;
+    ipcRenderer.invoke.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<SendConfirmModal {...props} />, { contextOverrides: { currentWallet } });
+    const confirm = screen.getByRole("button", { name: /Confirm & send/ });
+    fireEvent.click(screen.getByText("Check alice.zec on Zcash.me"));
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
+    expect(props.sendTransaction).not.toHaveBeenCalled();
+    finish({ ok: true, value: { name: "alice", address: "utest1alice", verified: true, socials: [] } });
+    expect(await screen.findByText("Address verified by Zcash.me")).toBeInTheDocument();
+    expect(confirm).toBeEnabled();
+  });
+
+  it("checks the directory only on request and never attaches another recipient's profile", async () => {
+    const props = makeProps({ toaddr: { to: "utest1old", znsAlias: "alice.zec" } });
+    const currentWallet = { ...mainnetWallet, chain_name: ServerChainNameEnum.testChainName };
+    const { ipcRenderer } = jest.requireMock("../../../electronBridge");
+    ipcRenderer.invoke.mockResolvedValue({
+      ok: true,
+      value: { name: "alice", address: "utest1new", verified: true, socials: [] },
+    });
+    render(<SendConfirmModal {...props} />, { contextOverrides: { currentWallet } });
+    expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("zns:profile", "alice.zec");
+    fireEvent.click(screen.getByText("Check alice.zec on Zcash.me"));
+    expect(await screen.findByText(/The address changed/)).toBeInTheDocument();
+    expect(screen.queryByText("Address verified by Zcash.me")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeDisabled();
+    expect(props.sendPageState.toaddrs[0].to).toBe("utest1old");
+  });
+
   it("Tests that nothing shows when closed", () => {
     render(<SendConfirmModal {...makeProps({ modalIsOpen: false })} />);
     expect(screen.queryByText("Confirm Transaction")).not.toBeInTheDocument();

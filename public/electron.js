@@ -61,6 +61,17 @@ const {
 const os = require("os");
 const path = require("path");
 const fs = require("fs");
+// Use a separate profile, wallet directory and address book for the local
+// testnet build. Set paths before the storage modules choose their defaults.
+const znsTestnet = !app.isPackaged && process.env.ZINGO_ZNS_TESTNET === "1";
+if (znsTestnet) {
+  const base = path.join(app.getPath("appData"), "Zingo ZNS Testnet");
+  const profile = path.join(base, "Zingo PC");
+  fs.mkdirSync(path.join(profile, "wallets", "testnet3"), { recursive: true, mode: 0o700 });
+  app.setPath("appData", base);
+  app.setPath("userData", profile);
+  app.setPath("sessionData", profile);
+}
 const settings = require("electron-settings");
 const storage = require("electron-json-storage");
 const { createServerRegistry } = require("./serverRegistry");
@@ -79,7 +90,7 @@ const { deriveWalletFingerprint, recordKeyForBucket, isV2, encryptV2, decryptV2 
 const { appOriginFor, isTrustedSender: isTrustedSenderFrom, guardIpcHandle } = require("./ipcSender");
 
 const STORAGE_KEY = "wallets";
-const isDev = !app.isPackaged;
+const isDev = !app.isPackaged && !znsTestnet;
 
 const APP_ORIGIN = appOriginFor(isDev);
 // Before any handler registers, so none slips past it.
@@ -932,11 +943,12 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 //      the natural place to consume it.
 // The SDK auto-handles endpoint selection and the ZIP-321 protocol details.
 // Clients are cached per chain so we don't reconstruct on every keystroke.
+const resolveTestnet = require("./znsBridge").installZns({ ipcMain, app, safeStorage, requireNative });
 const ZNS_RESOLVE_TIMEOUT_MS = 5000;
 const znsClients = new Map();
 function getZnsClient(chain) {
   if (znsClients.has(chain)) return znsClients.get(chain);
-  const network = chain === "main" ? "mainnet" : chain === "test" ? "testnet" : null;
+  const network = chain === "main" && !znsTestnet ? "mainnet" : null;
   if (!network) return null;
   const { ZNS } = require("zcashname-sdk");
   const client = new ZNS({ network });
@@ -948,6 +960,7 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
   if (typeof name !== "string" || !/^[a-z0-9]{1,62}$/.test(name)) {
     return { ok: false, reason: "invalid-name" };
   }
+  if (chain === "test") return resolveTestnet(name);
   const client = getZnsClient(chain);
   if (!client) return { ok: false, reason: "unsupported-chain" };
   // The SDK's fetch takes no abort signal: the deadline stops the wait, not the request.
@@ -971,6 +984,17 @@ ipcMain.handle("zns:resolve", async (_e, name, chain) => {
 ipcMain.handle("loadSettings", async () => {
   const all = settings.getSync("all");
   const requireDeviceAuth = await getRequireAuth();
+  if (znsTestnet) {
+    return {
+      currentwalletid: null,
+      serveruri: "https://testnet.zec.rocks:443",
+      serverselection: "list",
+      ...(all ?? {}),
+      serverchain_name: "test",
+      znsTestnet: true,
+      requireDeviceAuth,
+    };
+  }
   return { ...(all ?? {}), requireDeviceAuth };
 });
 /**
@@ -1413,7 +1437,11 @@ let _mainNativeError = null;
 function getNative() {
   if (!_mainNative && !_mainNativeError) {
     try {
-      _mainNative = require(_nativePath);
+      const loaded = require(_nativePath);
+      if (znsTestnet && !loaded.set_wallet_base_dir(path.join(app.getPath("userData"), "wallets"))) {
+        throw new Error("Isolated testnet wallet directory is unavailable");
+      }
+      _mainNative = loaded;
     } catch (e) {
       _mainNativeError = e;
       console.error(`FATAL: native module failed to load from ${_nativePath}: ${e && e.message}`);
@@ -1533,20 +1561,27 @@ for (const method of [
 }
 
 // Methods with parameters
+function requireAllowedChain(chain) {
+  if (znsTestnet && chain !== "test") throw new Error("This profile is for Testnet only");
+}
 ipcMain.handle("native:wallet_exists", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+  if (znsTestnet && chain_hint !== "test") return false;
   assertWalletName(wallet_name);
   return requireNative("wallet_exists").wallet_exists(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
 ipcMain.handle("native:locate_wallet", (_e, uri, chain, perf, minConf, name, lastKnown) => {
+  requireAllowedChain(chain);
   assertWalletName(name);
   const last = typeof lastKnown === "string" ? lastKnown : "";
   return requireNative("locate_wallet").locate_wallet(uri, chain, perf, minConf, name, last);
 });
 ipcMain.handle("native:init_new", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+  requireAllowedChain(chain_hint);
   assertWalletName(wallet_name);
   return requireNative("init_new").init_new(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
 ipcMain.handle("native:init_from_seed", (_e, seed, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+  requireAllowedChain(chain_hint);
   assertWalletName(wallet_name);
   return requireNative("init_from_seed").init_from_seed(
     seed,
@@ -1559,6 +1594,7 @@ ipcMain.handle("native:init_from_seed", (_e, seed, birthday, server_uri, chain_h
   );
 });
 ipcMain.handle("native:init_from_ufvk", (_e, ufvk, birthday, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+  requireAllowedChain(chain_hint);
   assertWalletName(wallet_name);
   return requireNative("init_from_ufvk").init_from_ufvk(
     ufvk,
@@ -1571,10 +1607,12 @@ ipcMain.handle("native:init_from_ufvk", (_e, ufvk, birthday, server_uri, chain_h
   );
 });
 ipcMain.handle("native:init_from_b64", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+  requireAllowedChain(chain_hint);
   assertWalletName(wallet_name);
   return requireNative("init_from_b64").init_from_b64(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
 ipcMain.handle("native:background_open", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+  requireAllowedChain(chain_hint);
   assertWalletName(wallet_name);
   return requireNative("background_open").background_open(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
@@ -1623,7 +1661,7 @@ const { spawn: spawnChild } = require("child_process");
 // build. With neither, the bare name falls through to PATH as before.
 function nymProxyPath() {
   const exe = process.platform === "win32" ? "nym-proxy.exe" : "nym-proxy";
-  if (isDev) {
+  if (!app.isPackaged) {
     if (process.env.ZINGO_NYM_PROXY) return process.env.ZINGO_NYM_PROXY;
     const staged = path.join(__dirname, "..", "resources", exe);
     return fs.existsSync(staged) ? staged : "nym-proxy";
@@ -2550,6 +2588,7 @@ ipcMain.handle("native:resume_swap_deposit", (_e, op_return_txid) => {
 });
 ipcMain.handle("native:pending_swap_deposit", () => requireNative("pending_swap_deposit").pending_swap_deposit());
 ipcMain.handle("native:delete_wallet", (_e, server_uri, chain_hint, perf, min_conf, wallet_name) => {
+  requireAllowedChain(chain_hint);
   assertWalletName(wallet_name);
   return requireNative("delete_wallet").delete_wallet(server_uri, chain_hint, perf, min_conf, wallet_name);
 });
@@ -3705,7 +3744,7 @@ app.whenReady().then(async () => {
   // - Windows/Linux packaged: the installer registers it, but calling this too doesn't hurt.
   // - Dev mode on any platform: needed because electron-builder hasn't run.
   const isInSandbox = process.mas || !!process.env.FLATPAK_ID;
-  if (!isInSandbox) {
+  if (!isInSandbox && !znsTestnet) {
     if (process.defaultApp) {
       // Dev mode on Windows/Linux: register so URIs reach this instance via second-instance.
       // Skipped on macOS: cold-start doesn't work in dev anyway, and registering here would
@@ -3736,7 +3775,7 @@ app.whenReady().then(async () => {
   // LoadingScreen asks, the request has usually already landed, so `auto` costs
   // the launch nothing. Testnet is fetched on demand — far rarer, and no reason
   // to spend a second clearnet request on every launch.
-  serverRegistry.load("main");
+  serverRegistry.load(znsTestnet ? "test" : "main");
 
   if (isDev) {
     try {

@@ -1,3 +1,11 @@
+# Zingo PC · ZNS Testnet
+
+**Zcash Build Weekend · Dev Tools · Integrating Zcash Names into Zingo**
+
+[Запуск на Windows, проверка и работа команды](ZNS-START.md) · [Контракт zns-kit](zns-kit/index.d.ts)
+
+This local testnet fork adds recipient profiles, registration drafts and local name-holder petitions. On Windows x64, run `setup-testnet.cmd` once and then `start-testnet.cmd`. Upstream downloads below do not contain the hackathon changes.
+
 ## Zingo PC
 
 Zingo PC is a shielded Zcash light-client wallet for desktop (Windows, macOS, Linux), built with Electron and powered by the [Zingolib](https://github.com/zingolabs/zingolib) Rust SDK.

@@ -7,6 +7,8 @@ import { AddressKindEnum, ServerChainNameEnum } from "../components/appstate";
 
 export class ZcashURITarget {
   address?: string;
+  // Internal ZNS selection only. Never populated from external URI fields.
+  znsAlias?: string;
   amount?: number;
   label?: string;
   message?: string;

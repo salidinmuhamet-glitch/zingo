@@ -55,6 +55,10 @@
     "build-win-arm64": "yarn cargo:clean && yarn neon-win-arm64 && node scripts/generate-swapkit-secrets.js && cross-env node scripts/build.js",
     "test": "yarn neon && node scripts/generate-swapkit-secrets.js && cross-env node scripts/test.js",
     "test:run": "yarn neon && node scripts/generate-swapkit-secrets.js && cross-env CI=true node scripts/test.js --watchAll=false",
+    "test:kit": "node --test zns-kit/test/*.test.js",
+    "test:desktop": "node scripts/generate-swapkit-secrets.js && cross-env CI=true node scripts/test.js --watchAll=false --maxWorkers=3 --silent",
+    "test:zns": "node scripts/generate-swapkit-secrets.js && cross-env CI=true node scripts/test.js --watchAll=false --runInBand zns Sidebar.test ToAddrBox.test SendConfirmModal.test",
+    "start:testnet": "cross-env ZINGO_ZNS_TESTNET=1 electron .",
     "dist:linux": "rimraf dist && yarn build-linux && node scripts/stage-nym-proxy.js --clean --strict-rev --target x86_64-unknown-linux-gnu && electron-builder -l -c.extraMetadata.main=build/electron.js --publish never",
     "dist:linux-arm64": "rimraf dist && yarn build-linux && node scripts/stage-nym-proxy.js --clean --strict-rev --target aarch64-unknown-linux-gnu && electron-builder -l --arm64 -c.extraMetadata.main=build/electron.js --publish never",
     "lint:main": "eslint --no-eslintrc --no-ignore -c config/eslint-main.json public/*.js",
@@ -203,6 +207,7 @@
     "afterAllArtifactBuild": "./afterSignHook.js",
     "files": [
       "build/**/*",
+      "zns-kit/*.js",
       "node_modules/**/*"
     ],
     "asarUnpack": [

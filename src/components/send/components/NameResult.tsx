@@ -10,14 +10,14 @@ export const NAME_LOOKUP_MS = 700;
 /** Text that starts like a Zcash address or URI, never a name. */
 const ADDRESS_LIKE = /^(u1|utest1|uregtest1|zs1|ztestsapling|zregtestsapling|t1|t3|tm|tex|zcash:)/i;
 /** A name the protocol allows, typed without its suffix. */
-const BARE_NAME = /^[a-z0-9]{1,62}$/;
+const BARE_NAME = /^[a-z0-9]{1,62}$/i;
 
 /** The Zcash Name `text` would be: "maria" reads "maria.zec". Empty when it is no name. */
 export const nameQueryOf = (text: string): string => {
-  const typed = text.trim().toLowerCase();
+  const typed = text.trim();
   if (!typed || ADDRESS_LIKE.test(typed)) return "";
-  if (isZnsAlias(typed)) return typed;
-  return BARE_NAME.test(typed) ? `${typed}.zec` : "";
+  if (isZnsAlias(typed)) return typed.toLowerCase();
+  return BARE_NAME.test(typed) ? `${typed.toLowerCase()}.zec` : "";
 };
 
 export type NameLookup =

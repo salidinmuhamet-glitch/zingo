@@ -1,7 +1,7 @@
 // Zcash Names Service (ZNS) — renderer-side client.
 //
 // The actual network call is made by the main process via the "zns:resolve"
-// IPC handler (which uses the `zcashname-sdk` package). The renderer cannot
+// IPC handler (zns-kit on testnet, zcashname-sdk on mainnet). The renderer cannot
 // do it directly because:
 //   - the production CSP forbids `connect-src` to external hosts
 //   - cross-origin fetch from `file://` is blocked by CORS
@@ -14,7 +14,7 @@ import { ServerChainNameEnum } from "../components/appstate";
 import { ipcRenderer } from "../electronBridge";
 
 // Names must be [a-z0-9]{1,62} per the ZNS protocol.
-const ZNS_NAME_RE = /^[a-z0-9]{1,62}$/;
+const ZNS_NAME_RE = /^[a-z0-9]{1,62}$/i;
 
 // The suffix is ours, not the protocol's: a registration is the bare name
 // and the rules forbid a dot inside it, so the registry never sees
@@ -45,8 +45,8 @@ export function isZnsAlias(s: string): boolean {
 
 /** Strips the suffix; returns null if `s` is not a valid alias. */
 export function extractZnsName(s: string): string | null {
-  const m = s.trim().toLowerCase().match(ZNS_ALIAS_RE);
-  return m ? m[1] : null;
+  const m = s.trim().match(ZNS_ALIAS_RE);
+  return m ? m[1].toLowerCase() : null;
 }
 
 /**
@@ -97,8 +97,9 @@ export async function resolveZnsAlias(
   chain: ServerChainNameEnum | "",
   { fresh = false }: { fresh?: boolean } = {},
 ): Promise<ZnsResolveResult> {
-  const bare = aliasOrName.includes(".") ? extractZnsName(aliasOrName) : aliasOrName.trim().toLowerCase();
-  if (!bare || !ZNS_NAME_RE.test(bare)) return { ok: false, reason: "invalid-name" };
+  const label = aliasOrName.includes(".") ? extractZnsName(aliasOrName) : aliasOrName.trim();
+  if (!label || !ZNS_NAME_RE.test(label)) return { ok: false, reason: "invalid-name" };
+  const bare = label.toLowerCase();
 
   const cacheKey = `${chain}:${bare}`;
   const cached = cache.get(cacheKey);
@@ -106,7 +107,13 @@ export async function resolveZnsAlias(
     return cached.address ? { ok: true, address: cached.address } : { ok: false, reason: "not-found" };
   }
 
-  const result: ZnsResolveResult = await ipcRenderer.invoke("zns:resolve", bare, chain);
+  let result: ZnsResolveResult;
+  try {
+    result = await ipcRenderer.invoke("zns:resolve", bare, chain);
+    if (!result || typeof result.ok !== "boolean") return { ok: false, reason: "network" };
+  } catch {
+    return { ok: false, reason: "network" };
+  }
 
   // Cache successful resolutions and not-found (negative caching), but NOT
   // network / unsupported-chain errors — those should retry next call.

@@ -92,6 +92,16 @@ beforeEach(() => {
 
 describe("Sidebar", () => {
   describe("menu visibility", () => {
+    it("opens all three ZNS routes for an active testnet wallet only", () => {
+      const other = renderSidebar();
+      expect(screen.queryByRole("link", { name: "My name" })).not.toBeInTheDocument();
+      other.unmount();
+      renderSidebar({ currentWallet: makeWallet(ServerChainNameEnum.testChainName) });
+      expect(screen.getByRole("link", { name: "Recipient profile" })).toHaveAttribute("href", routes.ZNS_PROFILE);
+      expect(screen.getByRole("link", { name: "My name" })).toHaveAttribute("href", routes.ZNS_NAME);
+      expect(screen.getByRole("link", { name: "Petitions" })).toHaveAttribute("href", routes.ZNS_PETITIONS);
+    });
+
     it("hides Send when readOnly is true", () => {
       renderSidebar({ readOnly: true });
       expect(screen.queryByText("Send")).not.toBeInTheDocument();

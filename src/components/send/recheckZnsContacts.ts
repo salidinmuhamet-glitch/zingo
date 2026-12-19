@@ -7,6 +7,7 @@ const RECHECK_TIMEOUT_MS = 8000;
 
 /** What the lookup right before a payment found for one recipient. */
 export type ZnsCheckType =
+  | { kind: "blocked"; alias: string; reason: "changed" | "network" }
   /** The owner pointed the name away from the address the contact holds. */
   | { kind: "changed"; alias: string; previous: string }
   /** The resolver did not answer: the payment goes to the address saved. */
@@ -51,35 +52,46 @@ export const recheckZnsContacts = async (
     resolveZnsAlias(alias, c, { fresh: true }),
   timeoutMs: number = RECHECK_TIMEOUT_MS,
 ): Promise<ZnsRecheckType> => {
-  const contacts = toaddrs
-    .map((toaddr) => ({ toaddr, contact: znsContactFor(toaddr, addressBook, chain) }))
-    .filter((pair): pair is { toaddr: ToAddrClass; contact: AddressBookEntryClass } => !!pair.contact);
+  const testnet = chain === ServerChainNameEnum.testChainName;
+  const contacts = toaddrs.flatMap((toaddr) => {
+    const contact = znsContactFor(toaddr, addressBook, chain);
+    // A picked name wins over any different contact sharing its address.
+    const alias = (testnet && toaddr.znsAlias) || contact?.znsAlias;
+    return alias ? [{ toaddr, alias, previous: contact?.address ?? toaddr.to }] : [];
+  });
 
   const answers = new Map<string, ZnsResolveResult | null>();
   await Promise.all(
-    [...new Set(contacts.map(({ contact }) => contact.znsAlias as string))].map(async (alias) => {
-      const timeout = new Promise<null>((done) => setTimeout(() => done(null), timeoutMs));
+    [...new Set(contacts.map(({ alias }) => alias))].map(async (alias) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<null>((done) => {
+        timer = setTimeout(() => done(null), timeoutMs);
+      });
       try {
         answers.set(alias, await Promise.race([resolve(alias, chain), timeout]));
       } catch {
         answers.set(alias, null);
+      } finally {
+        clearTimeout(timer);
       }
     }),
   );
 
   const result: ZnsRecheckType = { checks: {}, moved: [], gone: [] };
-  for (const { toaddr, contact } of contacts) {
-    const alias = contact.znsAlias as string;
+  for (const { toaddr, alias, previous } of contacts) {
     const answer = answers.get(alias);
-    if (answer?.ok) {
-      if (answer.address !== contact.address) {
-        result.checks[toaddr.id] = { kind: "changed", alias, previous: contact.address };
+    if (testnet && answer?.ok && answer.address !== toaddr.to) {
+      // Do not silently change the destination of a testnet draft.
+      result.checks[toaddr.id] = { kind: "blocked", alias, reason: "changed" };
+    } else if (answer?.ok) {
+      if (!testnet && answer.address !== previous) {
+        result.checks[toaddr.id] = { kind: "changed", alias, previous };
       }
       if (answer.address !== toaddr.to) result.moved.push({ id: toaddr.id, alias, address: answer.address });
     } else if (answer?.reason === "not-found") {
       if (!result.gone.includes(alias)) result.gone.push(alias);
     } else {
-      result.checks[toaddr.id] = { kind: "unchecked", alias };
+      result.checks[toaddr.id] = testnet ? { kind: "blocked", alias, reason: "network" } : { kind: "unchecked", alias };
     }
   }
   return result;

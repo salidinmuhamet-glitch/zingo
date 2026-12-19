@@ -9,6 +9,7 @@ import { Dashboard } from "../components/dashboard";
 import { Insight } from "../components/insight";
 import { Send, SendManyJsonType } from "../components/send";
 import { Receive } from "../components/receive";
+import ZnsScreen from "../components/zns/ZnsScreen";
 import { LoadingScreen } from "../components/loadingScreen";
 import {
   AppState,
@@ -725,6 +726,7 @@ const AppRoutes: React.FC = () => {
     const incoming: ToAddrClass[] = (Array.isArray(target) ? target : [target]).map((t: ZcashURITarget) => {
       const to = new ToAddrClass();
       if (t.address) to.to = t.address;
+      if (t.znsAlias) to.znsAlias = t.znsAlias;
       if (t.amount) to.amount = t.amount;
       if (t.memoString) to.memo = t.memoString;
       if (t.label) to.label = t.label;
@@ -1040,6 +1042,9 @@ const AppRoutes: React.FC = () => {
                     }
                   />
                   <Route path={routes.RECEIVE} element={<Receive tagOwnAddress={tagOwnAddress} />} />
+                  <Route path={routes.ZNS_PROFILE} element={<ZnsScreen page="profile" />} />
+                  <Route path={routes.ZNS_NAME} element={<ZnsScreen page="my-name" />} />
+                  <Route path={routes.ZNS_PETITIONS} element={<ZnsScreen page="petitions" />} />
                   <Route
                     path={routes.ADDRESSBOOK}
                     element={

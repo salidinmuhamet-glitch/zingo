@@ -16,6 +16,24 @@ const pepe = new AddressBookEntryClass("Pepe", "u1old", MAIN, ZEC_SWAP_CHAIN, "p
 const bob = new AddressBookEntryClass("Bob", "u1bob", MAIN, ZEC_SWAP_CHAIN);
 
 describe("recheckZnsContacts", () => {
+  it("rechecks a picked testnet name with no contact and blocks address changes", async () => {
+    const picked = row("utest1original", "alice.zcash");
+    const resolve = jest.fn(async () => ({ ok: true as const, address: "utest1new" }));
+    const result = await recheckZnsContacts([picked], [], ServerChainNameEnum.testChainName, resolve);
+    expect(resolve).toHaveBeenCalledWith("alice.zcash", ServerChainNameEnum.testChainName);
+    expect(result.checks[picked.id]).toEqual({ kind: "blocked", alias: "alice.zcash", reason: "changed" });
+    expect(result.moved).toHaveLength(0);
+    expect(picked.to).toBe("utest1original");
+  });
+
+  it("fails closed on testnet if a picked name cannot be checked", async () => {
+    const picked = row("utest1original", "alice.zec");
+    const result = await recheckZnsContacts([picked], [], ServerChainNameEnum.testChainName, async () => {
+      throw new Error("offline");
+    });
+    expect(result.checks[picked.id]).toEqual({ kind: "blocked", alias: "alice.zec", reason: "network" });
+  });
+
   it("moves a payment to where the name points now, and says it changed", async () => {
     const toaddr = row("u1old");
     const resolve = jest.fn(async () => ({ ok: true as const, address: "u1new" }));

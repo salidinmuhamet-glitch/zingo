@@ -56,3 +56,12 @@ src/swap/swapKitSecrets.ts
 
 # SES shim staged into public/ by scripts/stage-ses.js
 public/vendor/
+
+# Local ZNS test wallets, faucet receipts and encrypted petitions
+*.dat
+wallets.json
+zns-testnet.bin*
+faucet-status.json
+valar-claim.json
+*.log
+.env

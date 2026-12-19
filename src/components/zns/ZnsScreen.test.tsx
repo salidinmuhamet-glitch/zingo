@@ -1,0 +1,164 @@
+import React from "react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { render } from "../../test-utils";
+import { ipcRenderer, native } from "../../electronBridge";
+import { ServerChainNameEnum, UnifiedAddressClass, WalletType, ToAddrClass } from "../appstate";
+import ZnsScreen from "./ZnsScreen";
+import ToAddrBox from "../send/components/ToAddrBox";
+import { _clearZnsCacheForTests } from "../../utils/zns";
+
+jest.mock("../../electronBridge");
+
+const ua = "utest1" + "q".repeat(85);
+const testWallet = { chain_name: ServerChainNameEnum.testChainName, id: 4 } as WalletType;
+const invoke = ipcRenderer.invoke as jest.Mock;
+const wallet = {
+  currentWallet: testWallet,
+  addressesUnified: [new UnifiedAddressClass(0, 0, ua, true, false, false)],
+};
+
+beforeEach(() => {
+  invoke.mockReset();
+  _clearZnsCacheForTests();
+});
+
+it("passes typed payment names to the testnet resolver and picks only on user selection", async () => {
+  const updateToField = jest.fn();
+  const updateZnsAlias = jest.fn();
+  (native.parse_address as jest.Mock).mockResolvedValue('{"status":"invalid"}');
+  invoke.mockResolvedValue({ ok: true, address: ua });
+  render(
+    <ToAddrBox
+      toaddr={new ToAddrClass()}
+      fiat={{ currency: "USD", price: 0 }}
+      fromAmount={2}
+      maxAmount={2}
+      updateToField={updateToField}
+      updateZnsAlias={updateZnsAlias}
+      setMaxAmount={jest.fn()}
+      onStatusChange={jest.fn()}
+      block={4761000}
+      serverChainName={testWallet.chain_name}
+      currencyName="TAZ"
+      addAddressBookEntry={jest.fn()}
+    />,
+    { contextOverrides: wallet },
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: /recipient address/i }), { target: { value: "Alice.zcash" } });
+  const result = await screen.findByRole("button", { name: /Pay alice.zcash/ }, { timeout: 3000 });
+  expect(invoke).toHaveBeenCalledWith("zns:resolve", "alice", "test");
+  expect(invoke).not.toHaveBeenCalledWith("zns:profile", expect.anything());
+  expect(updateToField).not.toHaveBeenCalledWith(ua, null, null);
+  fireEvent.click(result);
+  expect(updateToField).toHaveBeenCalledWith(ua, null, null);
+  expect(updateZnsAlias).toHaveBeenCalledWith("alice.zcash");
+});
+
+it("keeps all three screens off other chains", () => {
+  for (const page of ["profile", "my-name", "petitions"] as const) {
+    const view = render(<ZnsScreen page={page} />, {
+      contextOverrides: { currentWallet: { ...testWallet, chain_name: ServerChainNameEnum.mainChainName } },
+    });
+    expect(screen.queryByText(/ZNS · Testnet/)).not.toBeInTheDocument();
+    view.unmount();
+  }
+  expect(invoke).not.toHaveBeenCalled();
+});
+
+it("uses the verified profile to prefill the recipient and preserves its alias", async () => {
+  const setSendTo = jest.fn();
+  invoke.mockResolvedValue({
+    ok: true,
+    value: { name: "alice", address: ua, verified: true, socials: [{ url: "https://example.org/a", verified: false }] },
+  });
+  render(<ZnsScreen page="profile" />, { contextOverrides: { ...wallet, setSendTo } });
+  fireEvent.change(screen.getByLabelText("Zcash name"), { target: { value: "alice" } });
+  fireEvent.click(screen.getByText("Look up profile"));
+  expect(await screen.findByText("Address verified by Zcash.me")).toBeInTheDocument();
+  expect(screen.getByText("Unverified link")).toBeInTheDocument();
+  expect(invoke).toHaveBeenCalledWith("zns:profile", "alice");
+  fireEvent.click(screen.getByText("Use in Send"));
+  expect(setSendTo).toHaveBeenCalledWith({ address: ua, znsAlias: "alice.zcash" });
+});
+
+it("a changed query discards an older response", async () => {
+  let end: (v: unknown) => void = () => {};
+  invoke.mockReturnValue(
+    new Promise((done) => {
+      end = done;
+    }),
+  );
+  render(<ZnsScreen page="profile" />, { contextOverrides: wallet });
+  const field = screen.getByLabelText("Zcash name");
+  fireEvent.change(field, { target: { value: "alice" } });
+  fireEvent.click(screen.getByText("Look up profile"));
+  fireEvent.change(field, { target: { value: "bob" } });
+  end({ ok: true, value: { name: "alice", address: ua, verified: true, socials: [] } });
+  await waitFor(() => expect(screen.queryByText("Use in Send")).not.toBeInTheDocument());
+});
+
+it("a claim needs a positive testnet quote and is only staged for review", async () => {
+  const setSendTo = jest.fn();
+  const memo = "ZNS:claim:1y:alice:" + ua;
+  invoke
+    .mockResolvedValueOnce({ ok: true, value: true })
+    .mockResolvedValueOnce({ ok: true, value: { name: "alice", address: "utest1mint", memo } });
+  render(<ZnsScreen page="my-name" />, { contextOverrides: { ...wallet, setSendTo } });
+  fireEvent.change(screen.getByLabelText("Zcash name"), { target: { value: "alice" } });
+  fireEvent.click(screen.getByText("Check availability"));
+  const prepare = await screen.findByText("Review registration");
+  expect(prepare).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("One-year quote in TAZ"), { target: { value: "0,01234567" } });
+  fireEvent.click(prepare);
+  await waitFor(() =>
+    expect(setSendTo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 0.01234567,
+        address: "utest1mint",
+        memoString: memo,
+      }),
+    ),
+  );
+  expect(invoke).toHaveBeenCalledWith("zns:register", "alice", ua);
+  expect(native.send).not.toHaveBeenCalled();
+});
+
+it("creates a local petition, signs by name and opens a checked receipt", async () => {
+  const id = "018ea210-ec93-4ea2-889a-bc69774f1035";
+  const item = { id, name: "alice", createdAt: Date.now(), text: "Add testnet docs", count: 0 };
+  const entry = { name: "alice", address: ua, signedAt: Date.now(), signature: "receipt", valid: true };
+  invoke
+    .mockResolvedValueOnce({ ok: true, value: [] })
+    .mockResolvedValueOnce({ ok: true, value: item })
+    .mockResolvedValueOnce({ ok: true, value: entry })
+    .mockResolvedValueOnce({ ok: true, value: [entry] });
+  render(<ZnsScreen page="petitions" />, { contextOverrides: wallet });
+  await screen.findByText(/No petitions on this device yet/);
+  fireEvent.change(screen.getByLabelText("Your registered name"), { target: { value: "alice.zec" } });
+  fireEvent.change(screen.getByRole("textbox", { name: /Petition text/ }), { target: { value: item.text } });
+  fireEvent.click(screen.getByText("Create petition"));
+  expect(await screen.findByText("No signatures yet.")).toBeInTheDocument();
+  expect(invoke).toHaveBeenCalledWith("zns:create", "alice.zec", item.text);
+  fireEvent.click(screen.getByText("Sign with my name"));
+  expect(await screen.findByText("Local signature valid")).toBeInTheDocument();
+  expect(invoke).toHaveBeenCalledWith("zns:sign", id, "alice.zec");
+  expect(invoke).toHaveBeenCalledWith("zns:signatures", id);
+  expect(screen.getByText("View signatures (1)")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Address and signature"));
+  expect(screen.getByText("receipt")).toBeVisible();
+  expect(native.send).not.toHaveBeenCalled();
+});
+
+it("rejects watch-only registration and signatures", async () => {
+  invoke.mockResolvedValueOnce({ ok: true, value: true }).mockResolvedValueOnce({ ok: true, value: [] });
+  const contextOverrides = { ...wallet, readOnly: true };
+  const view = render(<ZnsScreen page="my-name" />, { contextOverrides });
+  fireEvent.change(screen.getByLabelText("Zcash name"), { target: { value: "alice" } });
+  fireEvent.click(screen.getByText("Check availability"));
+  expect(await screen.findByText(/watch-only wallet cannot/)).toBeInTheDocument();
+  expect(screen.queryByText("Review registration")).not.toBeInTheDocument();
+  view.unmount();
+  render(<ZnsScreen page="petitions" />, { contextOverrides });
+  expect(await screen.findByText(/No petitions on this device yet/)).toBeInTheDocument();
+  expect(screen.queryByText("Create petition")).not.toBeInTheDocument();
+});

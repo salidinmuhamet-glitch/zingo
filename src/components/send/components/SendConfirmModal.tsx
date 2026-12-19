@@ -18,6 +18,8 @@ import getSendManyJSON from "./getSendManyJSON";
 import SendManyJsonType from "./SendManyJSONType";
 import { native } from "../../../electronBridge";
 import type { ZnsCheckType } from "../recheckZnsContacts";
+import { znsContactFor } from "../recheckZnsContacts";
+import RecipientProfile from "../../zns/RecipientProfile";
 import { ContextApp } from "../../../context/ContextAppState";
 import { CheckIcon, CopyIcon, MailIcon, SquareArrowOutUpRightIcon, TriangleAlertIcon } from "lucide-react";
 import Icon from "../../ui/Icon";
@@ -150,6 +152,12 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   const sendingTotal: number = recipientsTotal + sendFee;
 
   const currentChainName = currentWallet?.chain_name ?? ServerChainNameEnum.mainChainName;
+  const testnet = currentChainName === ServerChainNameEnum.testChainName;
+  const [profileHolds, setProfileHolds] = useState<Record<number, boolean>>({});
+  useEffect(() => {
+    if (!modalIsOpen) setProfileHolds({});
+  }, [modalIsOpen]);
+  const blocked = testnet && recipients.some((r) => profileHolds[r.id] || znsChecks[r.id]?.kind === "blocked");
 
   // `totalOut` is what the whole transaction spends, every recipient plus the
   // fee. The pool it is drawn from is decided by that total, not by this one
@@ -335,6 +343,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   // The device lock is asked by the main process when the transaction is
   // signed, not here. The send runs once: a failure is shown, never retried.
   const confirmSend = async () => {
+    if (blocked) return;
     const sendJson: SendManyJsonType[] = getSendManyJSON(sendPageState);
     const first: ToAddrClass = recipients[0];
     setSent({
@@ -453,6 +462,12 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
               currency={currency}
               fiat={fiatOf(toaddr.amount)}
               znsCheck={znsChecks[toaddr.id]}
+              testnetAlias={
+                modalIsOpen && testnet && !znsChecks[toaddr.id]
+                  ? toaddr.znsAlias || znsContactFor(toaddr, addressBook, currentChainName)?.znsAlias
+                  : undefined
+              }
+              onProfileHold={(hold) => setProfileHolds((prev) => ({ ...prev, [toaddr.id]: hold }))}
             />
           ))}
         </div>
@@ -491,7 +506,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         <Button variant="quiet" onClick={closeModal}>
           {t("cancel")}
         </Button>
-        <Button variant={nymOn ? "nym" : "primary"} onClick={confirmSend}>
+        <Button variant={nymOn ? "nym" : "primary"} disabled={blocked} onClick={confirmSend}>
           {anyChanged ? t("send.confirm-nym-new") : t("sendscreen.confirm-send")}
         </Button>
       </>
@@ -636,6 +651,8 @@ const PrivacyBadge: React.FC<{ level: string }> = ({ level }) => {
 };
 
 type RecipientSummaryProps = {
+  testnetAlias?: string;
+  onProfileHold: (hold: boolean) => void;
   toaddr: ToAddrClass;
   index: number;
   /** The contact it is filed under, or the ZNS name it was reached by. */
@@ -649,6 +666,8 @@ type RecipientSummaryProps = {
 };
 
 const RecipientSummary: React.FC<RecipientSummaryProps> = ({
+  testnetAlias,
+  onProfileHold,
   toaddr,
   index,
   name,
@@ -700,6 +719,19 @@ const RecipientSummary: React.FC<RecipientSummaryProps> = ({
         </div>
       </div>
 
+      {testnetAlias && (
+        <RecipientProfile
+          key={testnetAlias + toaddr.to}
+          alias={testnetAlias}
+          address={toaddr.to}
+          onHold={onProfileHold}
+        />
+      )}
+      {znsCheck?.kind === "blocked" && (
+        <div role="alert" className={styles.dangerNote}>
+          {znsCheck.alias} · {t(`zns.${znsCheck.reason}`)}
+        </div>
+      )}
       {znsCheck?.kind === "changed" && (
         <div className={styles.znsDiff}>
           <div className={styles.znsDiffTitle}>

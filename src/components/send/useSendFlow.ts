@@ -194,6 +194,13 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
   const feeQuoteKey: string = JSON.stringify(rows.map((r: ToAddrClass) => [r.to, r.amount]));
   const latestToaddrs = useRef<ToAddrClass[]>(rows);
   latestToaddrs.current = rows;
+  const reviewKey = JSON.stringify([
+    currentWallet?.id,
+    serverChainName,
+    rows.map((r) => [r.id, r.to, r.znsAlias, r.amount, r.memo, r.memoReplyTo]),
+  ]);
+  const latestReview = useRef(reviewKey);
+  latestReview.current = reviewKey;
   useEffect(() => {
     setSendFee(0);
     setSendFeeError("");
@@ -248,6 +255,7 @@ export function useSendFlow({ rows, rowStatuses, replaceRows, sendTransaction, f
     setCheckingNames(true);
     const { checks, moved, gone } = await recheckZnsContacts(rows, addressBook, serverChainName);
     setCheckingNames(false);
+    if (serverChainName === ServerChainNameEnum.testChainName && reviewKey !== latestReview.current) return;
     // The confirmation says so in place of the review, and offers no send.
     setGoneNames(gone);
     if (gone.length > 0) {
