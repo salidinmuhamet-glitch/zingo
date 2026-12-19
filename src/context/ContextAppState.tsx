@@ -62,6 +62,7 @@ export const defaultAppState: AppState = {
   rotateServer: () => {},
   switchServer: () => {},
   delegateServerChoice: () => {},
+  renameWallet: async () => {},
   reopenWallet: () => {},
   avoidedServers: [],
   blockExplorerMainnetTransaction: BlockExplorerEnum.Zcashexplorer,

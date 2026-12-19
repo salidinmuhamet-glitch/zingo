@@ -51,7 +51,9 @@
     "network": "Ad doğrulanamadı. Tekrar deneyin.",
     "read-only": "İzleme cüzdanı kayıt yapamaz veya imzalayamaz.",
     "draft": "Önce mevcut ödemeyi tamamlayın veya temizleyin.",
-    "no-address": "Önce Al ekranında bir Orchard adresi oluşturun."
+    "no-address": "Önce Al ekranında bir Orchard adresi oluşturun.",
+    "use-wallet-name": "Cüzdan adı olarak kullan",
+    "memo-preview": "Kayıt notu (ZNS Mint'e herkese açık gönderilir)"
   },
   "cancel": "İptal et",
   "close": "Kapat",

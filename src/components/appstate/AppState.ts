@@ -159,6 +159,7 @@ export default class AppState {
   switchServer: (uri: string, selection?: ServerSelectionEnum) => void;
   /** Hand the choice of server back to the wallet, keeping the one in use. */
   delegateServerChoice: () => void;
+  renameWallet: (id: number, alias: string) => Promise<void>;
   reopenWallet: () => void;
   avoidedServers: string[];
 
@@ -218,6 +219,7 @@ export default class AppState {
     this.rotateServer = () => {};
     this.switchServer = () => {};
     this.delegateServerChoice = () => {};
+    this.renameWallet = async () => {};
     this.reopenWallet = () => {};
     this.avoidedServers = [];
     this.blockExplorerMainnetTransaction = BlockExplorerEnum.Zcashexplorer;

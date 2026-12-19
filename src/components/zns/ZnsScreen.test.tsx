@@ -162,3 +162,30 @@ it("rejects watch-only registration and signatures", async () => {
   expect(await screen.findByText(/No petitions on this device yet/)).toBeInTheDocument();
   expect(screen.queryByText("Create petition")).not.toBeInTheDocument();
 });
+
+it("renames the active wallet when 'Use as wallet name' is checked and shows the memo preview", async () => {
+  const setSendTo = jest.fn();
+  const renameWallet = jest.fn().mockResolvedValue(undefined);
+  const memo = "ZNS:claim:1y:alice:" + ua;
+  invoke
+    .mockResolvedValueOnce({ ok: true, value: true })
+    .mockResolvedValueOnce({ ok: true, value: { name: "alice", address: "utest1mint", memo } });
+  render(<ZnsScreen page="my-name" />, { contextOverrides: { ...wallet, setSendTo, renameWallet } });
+  fireEvent.change(screen.getByLabelText("Zcash name"), { target: { value: "Alice.zec" } });
+  fireEvent.click(screen.getByText("Check availability"));
+  const prepare = await screen.findByText("Review registration");
+  expect(screen.getByText(memo)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("One-year quote in TAZ"), { target: { value: "0.01" } });
+  const checkbox = screen.getByRole("checkbox", { name: "Use as wallet name" });
+  expect(checkbox).not.toBeChecked();
+  fireEvent.click(checkbox);
+  expect(checkbox).toBeChecked();
+  fireEvent.click(prepare);
+  await waitFor(() => expect(renameWallet).toHaveBeenCalledWith(4, "alice.zcash"));
+  expect(setSendTo).toHaveBeenCalledWith(
+    expect.objectContaining({
+      address: "utest1mint",
+      memoString: memo,
+    }),
+  );
+});

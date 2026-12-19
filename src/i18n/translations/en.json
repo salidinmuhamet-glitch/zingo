@@ -51,7 +51,9 @@
     "network": "Could not verify the name. Try again.",
     "read-only": "A watch-only wallet cannot register names or sign.",
     "draft": "Finish or clear the current payment before registering.",
-    "no-address": "Create an Orchard address in Receive first."
+    "no-address": "Create an Orchard address in Receive first.",
+    "use-wallet-name": "Use as wallet name",
+    "memo-preview": "Registration memo (sent publicly to ZNS Mint)"
   },
   "cancel": "Cancel",
   "close": "Close",

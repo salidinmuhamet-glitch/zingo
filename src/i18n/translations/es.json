@@ -51,7 +51,9 @@
     "network": "No se pudo verificar el nombre. Inténtalo de nuevo.",
     "read-only": "Una cartera de solo lectura no puede registrar nombres ni firmar.",
     "draft": "Termina o borra el pago actual antes de registrar.",
-    "no-address": "Primero crea una dirección Orchard en Recibir."
+    "no-address": "Primero crea una dirección Orchard en Recibir.",
+    "use-wallet-name": "Usar como nombre de la cartera",
+    "memo-preview": "Memo de registro (enviado públicamente a ZNS Mint)"
   },
   "cancel": "Cancelar",
   "close": "Cerrar",

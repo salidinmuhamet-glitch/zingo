@@ -14,6 +14,7 @@ import AlertBanner from "../ui/AlertBanner";
 import Button from "../ui/Button";
 import TextField, { TextArea } from "../ui/TextField";
 import Select from "../ui/Select";
+import { Checkbox } from "../ui/Choice";
 import { kit, errorKey, listPetitions } from "./client";
 import { Identity } from "./RecipientProfile";
 import styles from "./Zns.module.css";
@@ -68,18 +69,22 @@ function useTask() {
 function Lookup({ register }: { register: boolean }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { addressesUnified, readOnly, setSendTo, sendPageState } = useContext(ContextApp);
+  const { addressesUnified, currentWallet, readOnly, renameWallet, setSendTo, sendPageState } =
+    useContext(ContextApp);
   const [name, setName] = useState("");
   const [profile, setProfile] = useState<Profile>();
   const [available, setAvailable] = useState<boolean>();
   const [selected, setSelected] = useState("");
   const [quote, setQuote] = useState("");
+  const [useAsWalletName, setUseAsWalletName] = useState(false);
   const { busy, error, reset, run } = useTask();
   const addresses = addressesUnified.filter((a) => a.has_orchard && a.encoded_address.startsWith("utest1"));
   const address = selected || addresses[0]?.encoded_address || "";
   const existingDraft = sendPageState.toaddrs.some(ToAddrClass.hasContent);
   const zats = /^\d{1,8}(?:[.,]\d{1,8})?$/.test(quote.trim()) ? Math.round(Number(quote.replace(",", ".")) * 1e8) : 0;
   const validQuote = zats > 0 && Number.isSafeInteger(zats) && zats <= 21000000 * 1e8;
+  const canonical = name.trim().toLowerCase().replace(/\.(zcash|zec)$/, "");
+  const memoPreview = canonical && address ? `ZNS:claim:1y:${canonical}:${address}` : "";
   const lookup = () => {
     setAvailable(undefined);
     setProfile(undefined);
@@ -174,6 +179,18 @@ function Lookup({ register }: { register: boolean }) {
                 tone={quote && !validQuote ? "invalid" : "neutral"}
                 help={t("zns.quote-note")}
               />
+              {memoPreview && (
+                <Inset className={styles.stack}>
+                  <span className={styles.hint}>{t("zns.memo-preview")}</span>
+                  <span className={styles.address}>{memoPreview}</span>
+                </Inset>
+              )}
+              <Checkbox
+                checked={useAsWalletName}
+                disabled={busy}
+                onChange={(e) => setUseAsWalletName(e.target.checked)}
+                label={t("zns.use-wallet-name")}
+              />
               <div className={styles.actions}>
                 <Button
                   variant="primary"
@@ -182,7 +199,13 @@ function Lookup({ register }: { register: boolean }) {
                   busy={busy}
                   onClick={() =>
                     run(
-                      () => kit.registerName(name, address),
+                      async () => {
+                        const claim = await kit.registerName(name, address);
+                        if (useAsWalletName && currentWallet?.id !== undefined) {
+                          await renameWallet(currentWallet.id, `${claim.name}.zcash`);
+                        }
+                        return claim;
+                      },
                       (claim) => {
                         setSendTo({
                           address: claim.address,
