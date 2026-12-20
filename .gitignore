@@ -61,6 +61,10 @@ public/vendor/
 *.dat
 wallets.json
 zns-testnet.bin*
+zns-devices.bin*
+*.sqlite
+*.sqlite-*
+.env.*
 faucet-status.json
 valar-claim.json
 *.log

@@ -15,7 +15,7 @@ async function main() {
     safeStorage: {},
     requireNative: () => native,
   });
-  const name = process.argv.slice(2).find((arg) => !arg.startsWith("--")) || "almatymeetup";
+  const name = process.argv.slice(2).find((arg) => !arg.startsWith("--")) || "zingosky73518";
   const recipient = await resolve(name);
   assert.equal(recipient.ok, true, recipient.reason);
   assert.match(recipient.address, /^utest1/);
@@ -32,7 +32,7 @@ async function main() {
     assert.equal(profile.ok, true, profile.reason);
     assert.equal(profile.value.address, recipient.address);
     console.log(
-      `Profile bound to the same UA. Verified: ${profile.value.verified}. Socials: ${profile.value.socials.length}.`,
+      `Directory ${profile.status}. Address verified = ${profile.value.verified}. Socials = ${profile.value.socials.length}.`,
     );
   }
 }

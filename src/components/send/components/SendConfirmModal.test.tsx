@@ -146,10 +146,22 @@ describe("SendConfirmModal", () => {
     const confirm = screen.getByRole("button", { name: /Confirm & send/ });
     fireEvent.click(screen.getByText("Check alice.zec on Zcash.me"));
     expect(confirm).toBeDisabled();
+    expect(screen.queryByText(/ZNS re-check:/)).not.toBeInTheDocument();
     fireEvent.click(confirm);
     expect(props.sendTransaction).not.toHaveBeenCalled();
-    finish({ ok: true, value: { name: "alice", address: "utest1alice", verified: true, socials: [] } });
+    finish({
+      ok: true,
+      status: "matched",
+      value: {
+        name: "alice",
+        address: "utest1alice",
+        verified: true,
+        socials: [{ url: "https://example.org/alice", verified: true }],
+      },
+    });
     expect(await screen.findByText("Address verified by Zcash.me")).toBeInTheDocument();
+    expect(screen.getByText("https://example.org/alice")).toBeInTheDocument();
+    expect(screen.getByText(/ZNS re-check:/)).toBeInTheDocument();
     expect(confirm).toBeEnabled();
   });
 
@@ -165,6 +177,7 @@ describe("SendConfirmModal", () => {
     expect(ipcRenderer.invoke).not.toHaveBeenCalledWith("zns:profile", "alice.zec");
     fireEvent.click(screen.getByText("Check alice.zec on Zcash.me"));
     expect(await screen.findByText(/The address changed/)).toBeInTheDocument();
+    expect(screen.queryByText(/ZNS re-check:/)).not.toBeInTheDocument();
     expect(screen.queryByText("Address verified by Zcash.me")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Confirm & send/ })).toBeDisabled();
     expect(props.sendPageState.toaddrs[0].to).toBe("utest1old");

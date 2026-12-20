@@ -19,6 +19,16 @@
   gap: var(--space-4);
   margin-bottom: var(--space-8);
 }
+.review > .stack {
+  width: 100%;
+  gap: var(--space-8);
+}
+.review .notice {
+  background: var(--bg-warning-subtle);
+  border-color: var(--border-warning);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
 .line {
   display: flex;
   align-items: center;
@@ -34,6 +44,14 @@
 }
 .alert {
   color: var(--fg-danger);
+}
+.notice {
+  border-inline-start: 3px solid var(--fg-muted);
+  background: var(--bg-canvas);
+  padding: var(--space-8) var(--space-12);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  border-radius: var(--radius-sm);
 }
 .address,
 .link,

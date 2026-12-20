@@ -5,6 +5,7 @@ const { createZnsKit } = require("..");
 const { createPetitionStore } = require("../petitions");
 const { createRegistry, TREASURY } = require("../registry");
 const { createDirectory } = require("../profiles");
+const { status: healthy } = require("./registry-fixture");
 
 const address = "utest1" + "q".repeat(85);
 const other = "utest1" + "p".repeat(85);
@@ -141,6 +142,30 @@ test("profile endpoint is fixed, without redirects, credentials or an address qu
   await assert.rejects(createDirectory(async () => ({ status: 503 }))("alice"), { code: "directory-unavailable" });
 });
 
+test("a scoped directory key enables both social lists without exposing the key to the renderer", async () => {
+  const directory = createDirectory(async (url, options) => {
+    assert.equal(url, "https://zcash.me/api/resolve/alice");
+    assert.equal(options.headers["X-API-Key"], "test-only");
+    assert.equal(options.redirect, "error");
+    return {
+      ok: true,
+      json: async () => ({
+        username: "alice",
+        address,
+        address_verified: true,
+        authenticated_links: [{ url: "https://example.org/verified", is_verified: true }],
+        unauthenticated_links: [{ url: "https://example.org/user", is_verified: true }, { url: "javascript:x" }],
+      }),
+    };
+  }, "test-only");
+  const result = await setup({ directory }).kit.getProfile("alice.zec");
+  assert.deepEqual(result.socials, [
+    { url: "https://example.org/verified", verified: true },
+    { url: "https://example.org/user", verified: false },
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /test-only/);
+});
+
 test("registerName builds one testnet claim without broadcasting, rechecks availability and ownership", async () => {
   const { kit } = setup();
   assert.deepEqual(await kit.registerName("Free.zec", address), {
@@ -191,9 +216,7 @@ test("batch uses a single anonymous snapshot, a later review gets a fresh one", 
     assert.ok(!options.body.includes("alice"));
     assert.ok(!options.body.includes(address));
     requests.push(rpc.method);
-    return rpcResponse(
-      rpc.method === "status" ? { synced: true, treasury_address: TREASURY } : [{ name: "alice", address }],
-    );
+    return rpcResponse(rpc.method === "status" ? healthy : [{ name: "alice", address }]);
   });
   const [found, missing] = await Promise.all([registry("alice"), registry("free")]);
   assert.equal(found.address, address);
@@ -206,7 +229,7 @@ test("the retry uses a new page when the testnet indexer catches up", async () =
   let attempt = 0;
   const lookup = createRegistry(async (_url, options) => {
     const { method } = JSON.parse(options.body);
-    if (method === "status") return rpcResponse({ synced: ++attempt === 2, treasury_address: TREASURY });
+    if (method === "status") return rpcResponse({ ...healthy, synced: ++attempt === 2 });
     return rpcResponse(attempt === 1 ? [] : [{ name: "alice", address }]);
   });
   assert.equal(await setup({ lookup }).kit.isNameAvailable("alice"), false);
@@ -215,10 +238,12 @@ test("the retry uses a new page when the testnet indexer catches up", async () =
 
 test("unsynced or unexpected registry and incomplete pages cannot declare a name free", async () => {
   for (const [status, list] of [
-    [{ synced: false, treasury_address: TREASURY }, []],
-    [{ synced: true, treasury_address: other }, []],
-    [{ synced: true, treasury_address: TREASURY }, {}],
-    [{ synced: true, treasury_address: TREASURY }, [null]],
+    [{ ...healthy, synced: false }, []],
+    [{ ...healthy, treasury_address: other }, []],
+    [{ ...healthy, viewing_key: "unexpected-key" }, []],
+    [{ ...healthy, viewing_key: null }, []],
+    [healthy, {}],
+    [healthy, [null]],
   ]) {
     const lookup = createRegistry(async (_url, options) =>
       rpcResponse(JSON.parse(options.body).method === "status" ? status : list),

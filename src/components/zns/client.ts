@@ -1,4 +1,4 @@
-import type { Petition, ZnsKit } from "../../../zns-kit";
+import type { Petition, Profile, ZnsKit } from "../../../zns-kit";
 import { ipcRenderer } from "../../electronBridge";
 import { ServerChainNameEnum } from "../appstate";
 import { resolveZnsAlias } from "../../utils/zns";
@@ -27,6 +27,21 @@ export const kit: ZnsKit = {
 
 // Listing the local store belongs to the application, outside the agreed seven operations.
 export const listPetitions = () => invoke<Petition[]>("zns:list");
+export const boardOrigin = () => invoke<string | null>("zns:board");
+export type DeviceState = { name: string; state: "pending" | "verified" | "unverified"; expiresAt?: number };
+export async function verifyDevice(name: string, request: boolean): Promise<DeviceState> {
+  const result = await ipcRenderer.invoke("zns:proof", name, request);
+  if (!result?.ok) throw new Error(result?.reason ?? "network");
+  return result.value;
+}
+export type ProfileResult = { profile: Profile; status: "matched" | "missing" | "mismatch" };
+export async function recipientProfile(name: string): Promise<ProfileResult> {
+  const result = await ipcRenderer.invoke("zns:profile", name);
+  if (!result?.ok) throw new Error(result?.reason ?? "network");
+  return { profile: result.value, status: result.status ?? "matched" };
+}
+export type OwnedName = { name: string; address: string; txid: string; height: number };
+export const ownedName = (name: string) => invoke<OwnedName>("zns:owned", name);
 
 const known = [
   "invalid-name",
@@ -40,6 +55,12 @@ const known = [
   "unknown-petition",
   "registry-unavailable",
   "directory-unavailable",
+  "board-unavailable",
+  "board-config",
+  "expired-proof",
+  "invalid-proof",
+  "proof-required",
+  "slow-down",
   "changed",
   "network",
 ];

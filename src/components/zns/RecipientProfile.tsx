@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BadgeCheckIcon, SearchIcon } from "lucide-react";
-import type { Profile } from "../../../zns-kit";
 import { useI18n } from "../../i18n/i18n";
 import Button from "../ui/Button";
 import { StatusPill } from "../ui/Badge";
-import { errorKey, kit } from "./client";
+import { errorKey, recipientProfile, ProfileResult } from "./client";
 import styles from "./Zns.module.css";
 
-export function Identity({ profile }: { profile: Profile }) {
+export function Identity({ profile, status }: ProfileResult) {
   const { t } = useI18n();
   return (
     <div className={styles.stack}>
@@ -17,7 +16,12 @@ export function Identity({ profile }: { profile: Profile }) {
           {t(profile.verified ? "zns.verified" : "zns.unverified")}
         </StatusPill>
       </div>
-      {profile.socials.length === 0 ? (
+      <bdi className={styles.address}>{profile.address}</bdi>
+      {status !== "matched" ? (
+        <div className={styles.notice} role="alert">
+          {t("zns.profile-" + status)}
+        </div>
+      ) : profile.socials.length === 0 ? (
         <span className={styles.hint}>{t("zns.no-links")}</span>
       ) : (
         profile.socials.map((social, index) => (
@@ -47,7 +51,7 @@ export default function RecipientProfile({
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [profile, setProfile] = useState<Profile>();
+  const [profile, setProfile] = useState<ProfileResult>();
   const active = useRef(false);
   useEffect(() => {
     active.current = true;
@@ -60,9 +64,9 @@ export default function RecipientProfile({
     setBusy(true);
     setError("");
     try {
-      const found = await kit.getProfile(alias);
+      const found = await recipientProfile(alias);
       if (!active.current) return;
-      if (found.address !== address) throw new Error("changed");
+      if (found.profile.address !== address) throw new Error("changed");
       setProfile(found);
       onHold(false);
     } catch (e) {
@@ -78,7 +82,7 @@ export default function RecipientProfile({
   return (
     <div className={styles.review} aria-live="polite">
       {profile ? (
-        <Identity profile={profile} />
+        <Identity {...profile} />
       ) : (
         <>
           <Button variant="text" size="small" icon={SearchIcon} onClick={check} busy={busy}>
