@@ -58,6 +58,8 @@
     "test:kit": "node --test zns-kit/test/*.test.js",
     "test:testnet": "node --test zns-kit/integration/*.test.js",
     "verify:demo": "node scripts/verify-zns-board.js examples/testnet-petition.json --key MCowBQYDK2VwAyEAU9-5utKq3rmY1GNwN_YUiFJCmcByQ348rh1x67yYeMk --demo",
+    "demo:standalone": "node examples/standalone-wallet.js",
+    "demo:hijack": "node examples/hijack-guard-demo.js",
     "test:desktop": "node scripts/generate-swapkit-secrets.js && cross-env CI=true node scripts/test.js --watchAll=false --maxWorkers=3 --silent",
     "test:zns": "node scripts/generate-swapkit-secrets.js && cross-env CI=true node scripts/test.js --watchAll=false --runInBand zns Sidebar.test ToAddrBox.test NameResult.test SendConfirmModal.test",
     "start:testnet": "cross-env ZINGO_ZNS_TESTNET=1 electron .",

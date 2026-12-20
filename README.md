@@ -3,7 +3,7 @@
 > **Human-readable `.zcash` / `.zec` names, in-app registration, and verifiable petitions inside Zingo PC — privately, without touching mainnet.**
 
 ![Network: Zcash Testnet (TAZ)](https://img.shields.io/badge/Network-Zcash%20Testnet%20(TAZ)-89E6BB?style=flat-square&labelColor=10171C)
-![zns-kit tests: 32/32 passing](https://img.shields.io/badge/zns--kit%20tests-32%2F32%20passing-89E6BB?style=flat-square&labelColor=10171C)
+![zns-kit tests: 34/34 passing](https://img.shields.io/badge/zns--kit%20tests-34%2F34%20passing-89E6BB?style=flat-square&labelColor=10171C)
 ![ZNS UI tests: 214/214 passing](https://img.shields.io/badge/ZNS%20UI%20tests-214%2F214%20passing-89E6BB?style=flat-square&labelColor=10171C)
 ![Desktop suite: 2194 passing](https://img.shields.io/badge/desktop%20suite-2%2C194%20passing-89E6BB?style=flat-square&labelColor=10171C)
 ![Languages: EN RU ES PT TR](https://img.shields.io/badge/languages-EN%20%7C%20RU%20%7C%20ES%20%7C%20PT%20%7C%20TR-8FB4E6?style=flat-square&labelColor=10171C)
@@ -11,7 +11,7 @@
 
 > **Tracks:** Category VI — Developer Tools & Infrastructure (`Wallet Features & Integrations`) & Challenge — **Integrating Zcash Names into Zingo**  
 > **Base:** Fork of [`zingolabs/zingo-pc`](https://github.com/zingolabs/zingo-pc) (`3.1.1-210`, commit `f41bb77c`)  
-> **Quick Links:** [Windows Guide (RU)](ZNS-START.md) · [Module Contract (`zns-kit/index.d.ts`)](zns-kit/index.d.ts) · [Design System (`DESIGN.md`)](DESIGN.md) · [Verify Offline Petition](#verify-demo-receipts-offline)
+> **Quick Links:** [Windows Guide (RU)](ZNS-START.md) · [Module Contract (`zns-kit/index.d.ts`)](zns-kit/index.d.ts) · [Design System (`DESIGN.md`)](DESIGN.md) · [Judge Quick Checks](#try-without-opening-a-wallet-judge-quick-checks)
 
 ---
 
@@ -100,7 +100,24 @@ findLookalikes(target: string, candidates: Iterable<string>, options?: { limit?:
 
 ---
 
-## Privacy: Who Sees What?
+## Privacy: Naive Lookup vs Zingo PC × ZNS
+
+Most wallet name integrations query the resolver with the exact recipient name as you type — turning the registry server into a live graph of **who is paying whom**:
+
+```text
+Naive per-name resolver (what the server sees in its logs):
+  14:02:11  IP 203.0.113.42  GET /resolve/bob.zcash        <-- leaks recipient!
+  14:02:12  IP 203.0.113.42  GET /profile/bob              <-- auto-queried on typing!
+  14:02:19  IP 203.0.113.42  GET /resolve/hospital.zcash   <-- full payment-intent history!
+
+Zingo PC × ZNS (what the servers actually see):
+  14:02:11  IP 203.0.113.42  POST /zns-testnet resolve("", 500, 0)  <-- full snapshot only;
+                                                                        recipient resolved locally!
+  (no request to zcash.me unless the user explicitly clicks "Check on Zcash.me")
+  (lookalike check runs 100% locally over the snapshot + address book — 0 extra requests)
+```
+
+### Who Sees What?
 
 | Action / Data | Who Can See It | Protected by Zcash? | Mitigation in This App |
 |---|---|---|---|
@@ -161,11 +178,18 @@ yarn build
    node scripts/check-zns-testnet.js almatymeetup --directory
    ```
 
-### Verify Demo Receipts Offline
+### Try Without Opening a Wallet (Judge Quick Checks)
 
-No wallet, seed phrase, or private keys required — verifies the real signed testnet petition snapshot bundled at [`examples/testnet-petition.json`](examples/testnet-petition.json) against the pinned Ed25519 board key:
+Run any of these straight from the repo root in Node.js (zero wallet files, seeds, or keys needed):
 
 ```bash
+# 1. Third-party standalone app using zns-kit outside Electron & Zingo:
+npm run demo:standalone
+
+# 2. Prevented mistaken/hijacked transfer demo (mid-flight address change + lookalike spoof):
+npm run demo:hijack
+
+# 3. Verify the real testnet petition receipts from the demo video offline:
 npm run verify:demo
 
 # Also re-check current name-to-address bindings against the live testnet registry:
@@ -180,7 +204,7 @@ All checks run green on `main`:
 
 | Check | Command | Latest Result |
 |---|---|---|
-| `zns-kit`, lookalike, bridge, board & receipt tests | `npm run test:kit` | **32 / 32 passed** |
+| `zns-kit`, lookalike, bridge, board, receipts & examples | `npm run test:kit` | **34 / 34 passed** |
 | ZNS UI & integration tests (Jest + RTL) | `npm run test:zns` | **7 / 7 suites · 214 / 214 passed** |
 | Full desktop test suite (incl. `tokens.test.ts`) | `npm run test:desktop` | **180 / 180 suites · 2,194 / 2,194 passed** |
 | Offline petition receipt verification | `npm run verify:demo` | **Passed** (2 valid receipts verified) |
