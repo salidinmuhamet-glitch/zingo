@@ -1,7 +1,15 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { AtSignIcon, ExternalLinkIcon, FilePenLineIcon, SearchIcon, SendIcon } from "lucide-react";
-import type { Petition, Profile, ZnsKit } from "../../../zns-kit";
+import {
+  AtSignIcon,
+  ExternalLinkIcon,
+  FilePenLineIcon,
+  SearchIcon,
+  SendIcon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+} from "lucide-react";
+import type { Petition, ZnsKit } from "../../../zns-kit";
 import { ContextApp } from "../../context/ContextAppState";
 import { useI18n } from "../../i18n/i18n";
 import { shell } from "../../electronBridge";
@@ -15,13 +23,25 @@ import Button from "../ui/Button";
 import TextField, { TextArea } from "../ui/TextField";
 import Select from "../ui/Select";
 import { Checkbox } from "../ui/Choice";
-import { kit, errorKey, listPetitions } from "./client";
+import {
+  kit,
+  errorKey,
+  listPetitions,
+  ownedName,
+  OwnedName,
+  recipientProfile,
+  ProfileResult,
+  boardOrigin,
+  verifyDevice,
+  DeviceState,
+} from "./client";
 import { Identity } from "./RecipientProfile";
 import styles from "./Zns.module.css";
 
 type Page = "profile" | "my-name" | "petitions";
+type RenameWallet = (id: number, alias: string) => Promise<void>;
 
-export default function ZnsScreen({ page }: { page: Page }) {
+export default function ZnsScreen({ page, renameWallet }: { page: Page; renameWallet?: RenameWallet }) {
   const { currentWallet, currentWalletOpenError } = useContext(ContextApp);
   const { t } = useI18n();
   if (currentWalletOpenError || currentWallet?.chain_name !== ServerChainNameEnum.testChainName) {
@@ -30,7 +50,11 @@ export default function ZnsScreen({ page }: { page: Page }) {
   // Throw away results and pending callbacks when the active wallet changes.
   return (
     <Screen key={currentWallet.id} title={t(`zns.${page}`)} aside={<Badge tone="zns">ZNS · Testnet</Badge>}>
-      {page === "petitions" ? <Petitions /> : <Lookup key={page} register={page === "my-name"} />}
+      {page === "petitions" ? (
+        <Petitions />
+      ) : (
+        <Lookup key={page} register={page === "my-name"} renameWallet={renameWallet} />
+      )}
     </Screen>
   );
 }
@@ -66,13 +90,22 @@ function useTask() {
   return { busy, error, reset, run };
 }
 
-function Lookup({ register }: { register: boolean }) {
+function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: RenameWallet }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const { addressesUnified, currentWallet, readOnly, renameWallet, setSendTo, sendPageState } =
-    useContext(ContextApp);
+  const {
+    addressesUnified,
+    readOnly,
+    setSendTo,
+    sendPageState,
+    currentWallet,
+    renameWallet: ctxRenameWallet,
+  } = useContext(ContextApp);
+  const doRenameWallet = renameWallet ?? ctxRenameWallet;
   const [name, setName] = useState("");
-  const [profile, setProfile] = useState<Profile>();
+  const [profileResult, setProfile] = useState<ProfileResult>();
+  const [registration, setRegistration] = useState<OwnedName>();
+  const [renamed, setRenamed] = useState(false);
   const [available, setAvailable] = useState<boolean>();
   const [selected, setSelected] = useState("");
   const [quote, setQuote] = useState("");
@@ -88,12 +121,37 @@ function Lookup({ register }: { register: boolean }) {
   const lookup = () => {
     setAvailable(undefined);
     setProfile(undefined);
-    if (register) void run(() => kit.isNameAvailable(name), setAvailable);
-    else void run(() => kit.getProfile(name), setProfile);
+    setRegistration(undefined);
+    setRenamed(false);
+    if (register) {
+      void run(
+        async () => {
+          if (await kit.isNameAvailable(name)) return { available: true };
+          if (!readOnly) {
+            try {
+              return { available: false, owned: await ownedName(name) };
+            } catch (err) {
+              if (!(err instanceof Error && err.message === "not-owner")) throw err;
+            }
+          }
+          return { available: false };
+        },
+        (result) => {
+          setAvailable(result.available);
+          setRegistration(result.owned);
+        },
+      );
+    } else void run(() => recipientProfile(name), setProfile);
   };
 
   return (
     <Card className={styles.panel}>
+      {register && (
+        <div className={styles.stack}>
+          <h2 className={styles.title}>{t("zns.claim-title")}</h2>
+          <span className={styles.hint}>{t("zns.claim-help")}</span>
+        </div>
+      )}
       <form
         className={styles.stack}
         onSubmit={(event) => {
@@ -113,6 +171,8 @@ function Lookup({ register }: { register: boolean }) {
             reset();
             setName(e.target.value);
             setProfile(undefined);
+            setRegistration(undefined);
+            setRenamed(false);
             setAvailable(undefined);
             setQuote("");
           }}
@@ -124,17 +184,19 @@ function Lookup({ register }: { register: boolean }) {
         </div>
       </form>
       {error && <AlertBanner tone="warning">{t(error)}</AlertBanner>}
-      {profile && (
+      {profileResult && (
         <Inset className={styles.stack} aria-live="polite">
-          <Identity profile={profile} />
-          <span className={styles.address}>{profile.address}</span>
+          <Identity {...profileResult} />
           {!readOnly && (
             <div className={styles.actions}>
               <Button
                 variant="secondary"
                 icon={SendIcon}
                 onClick={() => {
-                  setSendTo({ address: profile.address, znsAlias: profile.name + ".zcash" });
+                  setSendTo({
+                    address: profileResult.profile.address,
+                    znsAlias: profileResult.profile.name + ".zcash",
+                  });
                   navigate(routes.SEND);
                 }}
               >
@@ -144,7 +206,47 @@ function Lookup({ register }: { register: boolean }) {
           )}
         </Inset>
       )}
-      {available === false && <AlertBanner tone="info">{t("zns.taken")}</AlertBanner>}
+      {available === false && !registration && <AlertBanner tone="info">{t("zns.taken")}</AlertBanner>}
+      {registration && currentWallet && (
+        <Inset className={styles.stack} aria-live="polite">
+          <div className={styles.line}>
+            <strong>{registration.name}.zcash</strong>
+            <StatusPill tone="accent">{t("zns.owned")}</StatusPill>
+          </div>
+          <bdi className={styles.address}>{registration.address}</bdi>
+          <span className={styles.hint}>{t("zns.mint-block", { height: registration.height })}</span>
+          <bdi className={styles.address}>{registration.txid}</bdi>
+          {renamed || currentWallet.alias === registration.name + ".zcash" ? (
+            <strong>{t("zns.renamed")}</strong>
+          ) : (
+            <div className={styles.actions}>
+              <Button
+                variant="primary"
+                icon={AtSignIcon}
+                busy={busy}
+                onClick={() =>
+                  run(
+                    async () => {
+                      const latest = await ownedName(registration.name);
+                      if (latest.address !== registration.address || latest.txid !== registration.txid)
+                        throw new Error("changed");
+                      return latest;
+                    },
+                    (latest) => {
+                      void run(
+                        () => doRenameWallet(currentWallet.id, latest.name + ".zcash"),
+                        () => setRenamed(true),
+                      );
+                    },
+                  )
+                }
+              >
+                {t("zns.rename")}
+              </Button>
+            </div>
+          )}
+        </Inset>
+      )}
       {available && (
         <>
           <div className={styles.line}>
@@ -202,7 +304,7 @@ function Lookup({ register }: { register: boolean }) {
                       async () => {
                         const claim = await kit.registerName(name, address);
                         if (useAsWalletName && currentWallet?.id !== undefined) {
-                          await renameWallet(currentWallet.id, `${claim.name}.zcash`);
+                          await doRenameWallet(currentWallet.id, `${claim.name}.zcash`);
                         }
                         return claim;
                       },
@@ -223,7 +325,14 @@ function Lookup({ register }: { register: boolean }) {
                 <Button
                   variant="text"
                   icon={ExternalLinkIcon}
-                  onClick={() => shell.openExternal("https://testnet.zcashnames.com/")}
+                  onClick={() => {
+                    const label = name
+                      .trim()
+                      .toLowerCase()
+                      .replace(/\.(zec|zcash)$/, "");
+                    if (/^[a-z0-9]{1,62}$/.test(label))
+                      shell.openExternal("https://testnet.zcashnames.com/claim/" + label);
+                  }}
                 >
                   {t("zns.price")}
                 </Button>
@@ -238,28 +347,43 @@ function Lookup({ register }: { register: boolean }) {
 
 function Petitions() {
   const { t, language } = useI18n();
+  const formatDate = (stamp: number, time = false) =>
+    new Intl.DateTimeFormat(language || "en", {
+      dateStyle: "medium",
+      ...(time ? { timeStyle: "short" as const } : {}),
+    }).format(stamp);
   const { readOnly } = useContext(ContextApp);
   const [items, setItems] = useState<Petition[]>([]);
+  const [board, setBoard] = useState<string | null | undefined>();
+  const [proof, setProof] = useState<DeviceState>();
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [selected, setSelected] = useState("");
   const [signatures, setSignatures] = useState<Awaited<ReturnType<ZnsKit["getSignatures"]>>>([]);
-  const { error, busy, run } = useTask();
+  const { error, busy, run, reset } = useTask();
+  const needsProof =
+    board === undefined || (!!board && (proof?.state !== "verified" || (proof.expiresAt ?? 0) <= Date.now()));
+  function refresh() {
+    void run(
+      () => Promise.all([boardOrigin(), listPetitions()]),
+      ([origin, list]) => {
+        setBoard(origin);
+        setItems(list);
+        setSelected("");
+        setSignatures([]);
+      },
+    );
+  }
   useEffect(() => {
-    let stopped = false;
-    void run(listPetitions, (list) => {
-      if (!stopped) setItems(list);
-    });
-    return () => {
-      stopped = true;
-    };
-    // Read once for this wallet. Writes below update the list in place.
+    refresh();
+    // Refresh on mount and on demand. useTask drops late responses.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function view(id: string) {
     void run(
       () => kit.getSignatures(id),
       (entries) => {
+        setItems((rows) => rows.map((p) => (p.id === id ? { ...p, count: entries.filter((e) => e.valid).length } : p)));
         setSelected(id);
         setSignatures(entries);
       },
@@ -268,8 +392,14 @@ function Petitions() {
   return (
     <>
       <Card className={styles.panel}>
-        <h2 className={styles.title}>{t("zns.local")}</h2>
-        <span className={styles.hint}>{t("zns.ownership")}</span>
+        <div className={styles.line}>
+          <h2 className={styles.title}>{t(board === null ? "zns.local" : "zns.shared")}</h2>
+          <Button variant="quiet" icon={RefreshCwIcon} size="small" onClick={refresh} disabled={busy}>
+            {t("zns.refresh")}
+          </Button>
+        </div>
+        {board && <span className={styles.address}>{board}</span>}
+        <span className={styles.hint}>{t(board === null ? "zns.ownership" : "zns.board-privacy")}</span>
         {readOnly ? (
           <AlertBanner tone="info">{t("zns.read-only")}</AlertBanner>
         ) : (
@@ -282,8 +412,45 @@ function Petitions() {
               spellCheck={false}
               maxLength={68}
               disabled={busy}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                reset();
+                setProof(undefined);
+                setName(e.target.value);
+              }}
             />
+            {board && (
+              <Inset className={styles.stack} aria-live="polite">
+                {proof?.state === "verified" && !needsProof ? (
+                  <div className={styles.line}>
+                    <StatusPill tone="accent" icon={ShieldCheckIcon}>
+                      {t("zns.proof-ok")}
+                    </StatusPill>
+                    <strong>{proof.name}.zcash</strong>
+                    {proof.expiresAt && (
+                      <span className={styles.hint}>
+                        {t("zns.valid-until", { date: formatDate(proof.expiresAt, true) })}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <span className={styles.hint}>
+                      {t(proof?.state === "pending" ? "zns.proof-wait" : "zns.proof-help")}
+                    </span>
+                    <div className={styles.actions}>
+                      <Button
+                        variant="secondary"
+                        icon={ShieldCheckIcon}
+                        disabled={!name.trim() || busy}
+                        onClick={() => run(() => verifyDevice(name, true), setProof)}
+                      >
+                        {t(proof?.state === "pending" ? "zns.check-memo" : "zns.verify")}
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </Inset>
+            )}
             <TextArea
               label={t("zns.text")}
               labelAside={`${text.length}/512`}
@@ -298,7 +465,7 @@ function Petitions() {
                 variant="primary"
                 icon={FilePenLineIcon}
                 busy={busy}
-                disabled={!name.trim() || !text.trim()}
+                disabled={!name.trim() || !text.trim() || needsProof}
                 onClick={() =>
                   run(
                     () => kit.createPetition(name, text),
@@ -317,20 +484,22 @@ function Petitions() {
           </>
         )}
         {error && <AlertBanner tone="warning">{t(error)}</AlertBanner>}
-        {!busy && !error && items.length === 0 && <span className={styles.hint}>{t("zns.empty")}</span>}
+        {!busy && !error && items.length === 0 && (
+          <span className={styles.hint}>{t(board ? "zns.empty-board" : "zns.empty")}</span>
+        )}
       </Card>
       {items.map((item) => (
         <Card key={item.id} className={styles.panel}>
           <div className={styles.line}>
             <strong>{item.name}.zcash</strong>
-            <span className={styles.hint}>{new Date(item.createdAt).toLocaleDateString(language)}</span>
+            <span className={styles.hint}>{formatDate(item.createdAt)}</span>
           </div>
           <div className={styles.body}>{item.text}</div>
           <div className={styles.actions}>
             {!readOnly && (
               <Button
                 variant="secondary"
-                disabled={!name.trim() || busy}
+                disabled={!name.trim() || busy || needsProof}
                 onClick={() =>
                   run(
                     async () => {
@@ -338,7 +507,11 @@ function Petitions() {
                       return kit.getSignatures(item.id);
                     },
                     (entries) => {
-                      setItems(items.map((p) => (p.id === item.id ? { ...p, count: entries.length } : p)));
+                      setItems(
+                        items.map((p) =>
+                          p.id === item.id ? { ...p, count: entries.filter((e) => e.valid).length } : p,
+                        ),
+                      );
                       setSelected(item.id);
                       setSignatures(entries);
                     },
@@ -361,9 +534,9 @@ function Petitions() {
                     <div className={styles.line}>
                       <strong>{entry.name}.zcash</strong>
                       <StatusPill tone={entry.valid ? "accent" : "danger"}>
-                        {t(entry.valid ? "zns.valid" : "zns.invalid")}
+                        {t(entry.valid ? (board ? "zns.signature-ok" : "zns.valid") : "zns.invalid")}
                       </StatusPill>
-                      <span className={styles.hint}>{new Date(entry.signedAt).toLocaleString(language)}</span>
+                      <span className={styles.hint}>{formatDate(entry.signedAt, true)}</span>
                     </div>
                     <details>
                       <summary>{t("zns.receipt")}</summary>

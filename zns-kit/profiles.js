@@ -1,6 +1,6 @@
 "use strict";
 
-const { fail } = require("./validation");
+const { canonicalName, fail } = require("./validation");
 
 function socialLink(link) {
   if (typeof link?.url !== "string" || link.url.length > 250) return null;
@@ -23,15 +23,45 @@ function profileFor(name, address, data) {
   if (typeof data?.username !== "string" || data.username.toLowerCase() !== name || data.address !== address) {
     return basic;
   }
-  const socials = Array.isArray(data.links) ? data.links.slice(0, 12).map(socialLink).filter(Boolean) : [];
+  // /resolve documents two link lists. Some directory versions instead
+  // return one list. The unverified list must never acquire a verified badge.
+  const entries = new Map();
+  for (const field of ["authenticated_links", "links", "unauthenticated_links"]) {
+    if (!Array.isArray(data[field])) continue;
+    for (const raw of data[field].slice(0, 12)) {
+      const link = socialLink(raw);
+      if (!link || entries.has(link.url)) continue;
+      if (field === "unauthenticated_links") link.verified = false;
+      entries.set(link.url, link);
+    }
+  }
+  const socials = [...entries.values()].slice(0, 12);
   return { ...basic, socials, verified: data.address_verified === true };
 }
 
-function createDirectory(fetchFn) {
+// The seven-method kit returns only the profile. The desktop also needs to
+// distinguish no profile, a different binding and a matching unverified UA.
+async function readProfile(input, resolveName, directory) {
+  const name = canonicalName(input);
+  const address = await resolveName(name);
+  const data = await directory(name);
+  const profile = profileFor(name, address, data);
+  const status = !data
+    ? "missing"
+    : typeof data.username === "string" && data.username.toLowerCase() === name && data.address === address
+      ? "matched"
+      : "mismatch";
+  return { profile, status };
+}
+
+function createDirectory(fetchFn, apiKey = "") {
   return async (name) => {
     try {
-      const response = await fetchFn(`https://zcash.me/api/lookup/${encodeURIComponent(name)}`, {
-        headers: { accept: "application/json" },
+      const endpoint = apiKey ? "resolve" : "lookup";
+      const headers = { accept: "application/json" };
+      if (apiKey) headers["X-API-Key"] = apiKey;
+      const response = await fetchFn(`https://zcash.me/api/${endpoint}/${encodeURIComponent(name)}`, {
+        headers,
         redirect: "error",
         credentials: "omit",
         signal: AbortSignal.timeout(5000),
@@ -45,4 +75,4 @@ function createDirectory(fetchFn) {
   };
 }
 
-module.exports = { createDirectory, profileFor };
+module.exports = { createDirectory, profileFor, readProfile };

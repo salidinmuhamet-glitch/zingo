@@ -3,6 +3,7 @@ import cstyles from "../../common/Common.module.css";
 import Utils from "../../../utils/utils";
 import { isZnsAlias, resolveZnsAlias } from "../../../utils/zns";
 import { ServerChainNameEnum } from "../../appstate";
+import { useI18n } from "../../../i18n/i18n";
 
 /** How long the field waits after the last keystroke before it looks a name up. */
 export const NAME_LOOKUP_MS = 700;
@@ -36,14 +37,15 @@ type NameResultProps = {
 
 /** The name being looked up under the recipient field, which a found one lets the user pick. */
 const NameResult: React.FC<NameResultProps> = ({ lookup, contact, onPick }) => {
+  const { t } = useI18n();
   const line =
     lookup.kind === "loading"
-      ? "Looking it up…"
+      ? t("zns.looking")
       : lookup.kind === "missing"
-        ? "No one has this name yet. Check the spelling."
+        ? t("zns.no-holder")
         : lookup.kind === "failed"
-          ? "Could not look the name up right now. Try again in a moment."
-          : `${contact ? `Your contact ${contact}` : "Not in your contacts"} · ${Utils.trimToSmall(lookup.address, 6)}`;
+          ? t("zns.retry")
+          : `${contact ? t("zns.your-contact", { name: contact }) : t("zns.new-contact")} · ${Utils.trimToSmall(lookup.address, 6)}`;
   const tone = lookup.kind === "missing" || lookup.kind === "failed" ? cstyles.red : cstyles.sublight;
   const body = (
     <>
@@ -54,7 +56,7 @@ const NameResult: React.FC<NameResultProps> = ({ lookup, contact, onPick }) => {
   return lookup.kind === "found" ? (
     <button
       type="button"
-      aria-label={`Pay ${lookup.name}`}
+      aria-label={t("zns.pay", { name: lookup.name })}
       onClick={() => onPick(lookup.name, lookup.address)}
       style={{
         display: "block",

@@ -1045,7 +1045,7 @@ const AppRoutes: React.FC = () => {
                   />
                   <Route path={routes.RECEIVE} element={<Receive tagOwnAddress={tagOwnAddress} />} />
                   <Route path={routes.ZNS_PROFILE} element={<ZnsScreen page="profile" />} />
-                  <Route path={routes.ZNS_NAME} element={<ZnsScreen page="my-name" />} />
+                  <Route path={routes.ZNS_NAME} element={<ZnsScreen page="my-name" renameWallet={renameWallet} />} />
                   <Route path={routes.ZNS_PETITIONS} element={<ZnsScreen page="petitions" />} />
                   <Route
                     path={routes.ADDRESSBOOK}

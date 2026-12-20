@@ -4,9 +4,10 @@ const path = require("node:path");
 const fs = require("node:fs/promises");
 const { createZnsKit } = require("../zns-kit");
 const { createRegistry } = require("../zns-kit/registry");
-const { createDirectory } = require("../zns-kit/profiles");
+const { createDirectory, readProfile } = require("../zns-kit/profiles");
 const { createPetitionStore } = require("../zns-kit/petitions");
-const { fail, ZnsError } = require("../zns-kit/validation");
+const { createBoardClient } = require("../zns-kit/board-client");
+const { canonicalName, fail, ZnsError } = require("../zns-kit/validation");
 
 function localStorageAdapter(file, safeStorage) {
   async function requireEncryption() {
@@ -41,13 +42,24 @@ function localStorageAdapter(file, safeStorage) {
   };
 }
 
-function installZns({ ipcMain, app, safeStorage, requireNative, fetchFn = fetch }) {
-  const petitions = createPetitionStore(
+function installZns({
+  ipcMain,
+  app,
+  safeStorage,
+  requireNative,
+  fetchFn = fetch,
+  directoryKey = "",
+  boardUrl,
+  boardKey,
+}) {
+  let petitions = createPetitionStore(
     localStorageAdapter(path.join(app.getPath("userData"), "zns-testnet.bin"), safeStorage),
   );
-  const kit = createZnsKit({
-    lookup: createRegistry(fetchFn),
-    directory: createDirectory(fetchFn),
+  const lookup = createRegistry(fetchFn);
+  const directory = createDirectory(fetchFn, directoryKey);
+  const adapters = {
+    lookup,
+    directory,
     async validate(address) {
       const parsed = JSON.parse(await requireNative("parse_address").parse_address(address));
       return (
@@ -64,24 +76,58 @@ function installZns({ ipcMain, app, safeStorage, requireNative, fetchFn = fetch 
       return JSON.parse(await native.check_my_address(address)).is_wallet_address === true;
     },
     petitions,
-  });
+  };
+  if (boardUrl || boardKey) {
+    petitions = createBoardClient({
+      url: boardUrl,
+      key: boardKey,
+      storage: localStorageAdapter(path.join(app.getPath("userData"), "zns-devices.bin"), safeStorage),
+      fetchFn,
+      lookup,
+      owns: async (address) => (await adapters.validate(address)) && (await adapters.owns(address)),
+      messages: async () => {
+        const native = requireNative("get_value_transfers");
+        return JSON.parse(await native.get_value_transfers()).value_transfers;
+      },
+    });
+    adapters.petitions = petitions;
+  }
+  const kit = createZnsKit(adapters);
 
   // Fixed channels only. Keep native errors, paths and wallet details out of IPC.
-  const handle = (channel, action) =>
+  const handle = (channel, action, serialize = (value) => ({ value })) =>
     ipcMain.handle(channel, async (_event, ...args) => {
       try {
-        return { ok: true, value: await action(...args) };
+        return { ok: true, ...serialize(await action(...args)) };
       } catch (error) {
         return { ok: false, reason: error instanceof ZnsError ? error.code : "network" };
       }
     });
-  handle("zns:profile", kit.getProfile);
+  handle(
+    "zns:profile",
+    (name) => readProfile(name, kit.resolveName, directory),
+    ({ profile, status }) => ({ value: profile, status }),
+  );
+  handle("zns:owned", async (input) => {
+    const name = canonicalName(input);
+    const record = await lookup(name);
+    if (!record) fail("not-found");
+    if (record.name !== name || !record.address.startsWith("utest1") || !(await adapters.validate(record.address)))
+      fail("invalid-address");
+    if (!(await adapters.owns(record.address))) fail("not-owner");
+    return { name, address: record.address, txid: record.txid, height: record.height };
+  });
   handle("zns:available", kit.isNameAvailable);
   handle("zns:register", kit.registerName);
   handle("zns:create", kit.createPetition);
   handle("zns:sign", kit.signPetition);
   handle("zns:signatures", kit.getSignatures);
   handle("zns:list", petitions.list);
+  handle("zns:board", () => petitions.origin || null);
+  handle("zns:proof", (name, request) => {
+    if (!petitions.verifyDevice) fail("board-config");
+    return petitions.verifyDevice(name, request === true);
+  });
   return async (name) => {
     try {
       return { ok: true, address: await kit.resolveName(name) };

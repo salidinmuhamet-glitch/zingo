@@ -943,7 +943,11 @@ ipcMain.handle("servers:fetchList", async (_e, chain) => {
 //      the natural place to consume it.
 // The SDK auto-handles endpoint selection and the ZIP-321 protocol details.
 // Clients are cached per chain so we don't reconstruct on every keystroke.
-const resolveTestnet = require("./znsBridge").installZns({ ipcMain, app, safeStorage, requireNative });
+const resolveTestnet = require("./znsBridge").installZns({
+  ipcMain, app, safeStorage, requireNative, directoryKey: process.env.ZCASHME_API_KEY || "",
+  boardUrl: znsTestnet ? process.env.ZNS_BOARD_URL : undefined,
+  boardKey: znsTestnet ? process.env.ZNS_BOARD_KEY : undefined,
+});
 const ZNS_RESOLVE_TIMEOUT_MS = 5000;
 const znsClients = new Map();
 function getZnsClient(chain) {

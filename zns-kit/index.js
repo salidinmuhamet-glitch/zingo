@@ -1,7 +1,7 @@
 "use strict";
 
 const { canonicalName, fail, testAddress } = require("./validation");
-const { profileFor } = require("./profiles");
+const { readProfile } = require("./profiles");
 const { petitionMethods } = require("./petitions");
 const { TREASURY } = require("./registry");
 
@@ -31,9 +31,7 @@ function createZnsKit({ lookup, directory, validate, owns, petitions }) {
   }
 
   async function getProfile(input) {
-    const name = canonicalName(input);
-    const address = await resolveName(name);
-    return profileFor(name, address, await directory(name));
+    return (await readProfile(input, resolveName, directory)).profile;
   }
 
   // A claim is a draft for Zingo's normal review flow. Only the mint can

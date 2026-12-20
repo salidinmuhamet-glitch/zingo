@@ -7,6 +7,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { installZns } = require("../../public/znsBridge");
 const { TREASURY } = require("../registry");
+const { status } = require("./registry-fixture");
 
 const address = "utest1" + "q".repeat(85);
 
@@ -46,7 +47,7 @@ async function harness(t, { readOnly = false, chain = "test", encryption = true 
         return { ok: true, json: async () => ({ username: "alice", address, address_verified: true }) };
       }
       const { method } = JSON.parse(options.body);
-      const result = method === "status" ? { synced: true, treasury_address: TREASURY } : [{ name: "alice", address }];
+      const result = method === "status" ? status : [{ name: "alice", address }];
       return { ok: true, json: async () => ({ jsonrpc: "2.0", id: 1, result }) };
     },
   });

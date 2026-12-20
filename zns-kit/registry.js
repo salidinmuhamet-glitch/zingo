@@ -1,10 +1,13 @@
 "use strict";
 
 const { fail } = require("./validation");
+const { createHash } = require("node:crypto");
 
 // zcashme/zns-resolver sdk/typescript, ZNS_NETWORKS.testnet. A rotation
 // requires review. The name, wallet UA and payment never go in an RPC query.
 const ENDPOINT = "https://light.zcash.me/zns-testnet";
+// SHA-256 of the public testnet registry viewing key in zcashname-sdk 0.19.0.
+const VIEWING_KEY_HASH = "79323669051f8b56a8ad4825d91b4aa55fc7a362ee089d3db74361a069094136";
 const TREASURY =
   "utest1tquw9k9qlsphhf30tau2qh758vfvf7xkvjea3rlc5mj4cjscgzfzgjeafjnl7r8tvv0akq3v2ze5q0azf4lnd4vf7kusrfensdsrr7tsgruvuqk0dv0hepnrk0pzgz3fj0mxc0lr29yf65nkwvw74gzep4792rkqa769lxl0sua09s0r";
 
@@ -25,17 +28,26 @@ function createRegistry(fetchFn) {
   }
 
   async function snapshot() {
-    const signal = AbortSignal.timeout(6500);
+    const signal = AbortSignal.timeout(10500);
     const limit = 500;
     const fetchFirst = () => Promise.all([rpc("status", [], signal), rpc("resolve", ["", limit, 0], signal)]);
     let [status, first] = await fetchFirst();
-    // Right after a block the indexer can be a block behind. Retry once
+    // Right after a block the indexer can be a block behind. Retry briefly
     // within the same deadline and discard the stale records completely.
-    if (status?.synced === false && status.treasury_address === TREASURY) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
+    for (const delay of [600, 1200, 2000, 2600]) {
+      if (status?.synced !== false || status.treasury_address !== TREASURY) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      signal.throwIfAborted();
       [status, first] = await fetchFirst();
     }
-    if (status?.synced !== true || status.treasury_address !== TREASURY) fail("registry-unavailable");
+    if (
+      status?.synced !== true ||
+      status.treasury_address !== TREASURY ||
+      typeof status.viewing_key !== "string" ||
+      createHash("sha256").update(status.viewing_key).digest("hex") !== VIEWING_KEY_HASH
+    ) {
+      fail("registry-unavailable");
+    }
     const names = new Map();
     let page = first;
     for (;;) {

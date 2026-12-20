@@ -436,22 +436,29 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const anyChanged: boolean = recipients.some((r: ToAddrClass) => znsChecks[r.id]?.kind === "changed");
     // A name looked up again that still points where it did leaves no check.
     const anyRechecked: boolean = recipients.some((r: ToAddrClass) => !!r.znsAlias && !znsChecks[r.id]);
+    const singleProfile =
+      single &&
+      testnet &&
+      !znsChecks[recipients[0].id] &&
+      !!(recipients[0].znsAlias || znsContactFor(recipients[0], addressBook, currentChainName)?.znsAlias);
     const worst: string = privacyLevels.length === recipients.length ? worstPrivacyLevel(privacyLevels) : "…";
     const heroFiat: string = fiatOf(recipientsTotal);
     body = (
       <>
-        <div className={styles.hero}>
+        <div className={singleProfile ? styles.profileHero : styles.hero}>
           <div className={styles.heroAmount}>
             {Utils.maxPrecisionTrimmed(recipientsTotal)}
             <small>{currency}</small>
           </div>
-          <div className={styles.heroSub}>
-            {heroFiat && `≈ ${heroFiat} · `}
-            {single ? t("sendscreen.to-one") : t("sendscreen.to-many", { n: recipients.length })}
-          </div>
+          {(!singleProfile || heroFiat) && (
+            <div className={styles.heroSub}>
+              {heroFiat && `≈ ${heroFiat} · `}
+              {single ? t("sendscreen.to-one") : t("sendscreen.to-many", { n: recipients.length })}
+            </div>
+          )}
         </div>
 
-        <div className={styles.recipients}>
+        <div className={singleProfile ? styles.singleProfile : styles.recipients}>
           {recipients.map((toaddr: ToAddrClass, index: number) => (
             <RecipientSummary
               key={toaddr.id}
@@ -498,7 +505,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
           <DetailRow label={<span className={styles.totalLabel}>{t("send.total")}</span>} value={zec(sendingTotal)} />
         </DetailList>
 
-        {anyRechecked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
+        {anyRechecked && !blocked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
       </>
     );
     footer = (

@@ -1,0 +1,63 @@
+{
+  "issuer": "MCowBQYDK2VwAyEAU9-5utKq3rmY1GNwN_YUiFJCmcByQ348rh1x67yYeMk",
+  "records": [
+    {
+      "petition": {
+        "kind": "create",
+        "id": "d675d1e8-ad8e-4d50-a0d6-1bafe67eb5f8",
+        "text": "Напоминать о продлении имени Zcash за 30 дней до окончания регистрации.",
+        "parent": null,
+        "signedAt": 1797749617304,
+        "certificate": {
+          "id": "6c24d32c-fae6-4b9a-a006-abfadda82395",
+          "name": "zingopine73518",
+          "address": "utest1z0k7pfmncheq2tu0ss96v6zaslqjqc8sazjg4tkvyvm36wd5shpz2tdj8vnpucl3neldcqysyfgzl36drpmerx4yysj0a8ytju0lyjj7",
+          "registration": "3c3ff5653feee899709747485d308be552b513136187a37c8800848654d65226",
+          "publicKey": "MCowBQYDK2VwAyEAMOH1M4twan0Hpum2kLfLLOJ0487hiai-qU_VnLVRTxA",
+          "issuedAt": 1797702187113,
+          "expiresAt": 1797788587113,
+          "signature": "FUVRX9qPkhxpdtR0Xtt3HWBh27_0lIt5BkIRK-uk4zQ45SdvIrFczUkpcrVaG1pkQz7i1_Sfr6s7GeFr7ThzAQ"
+        },
+        "signature": "FqRiIIh1n9y0K0h_SDY3JQLaNjhs_h_J8C5v9udZ5A9toAd0M2Q9vLEdkUVksCUS75ksxqzi3PZJoWLghhO9Bg"
+      },
+      "signatures": [
+        {
+          "kind": "sign",
+          "id": "d675d1e8-ad8e-4d50-a0d6-1bafe67eb5f8",
+          "text": "Напоминать о продлении имени Zcash за 30 дней до окончания регистрации.",
+          "parent": "FqRiIIh1n9y0K0h_SDY3JQLaNjhs_h_J8C5v9udZ5A9toAd0M2Q9vLEdkUVksCUS75ksxqzi3PZJoWLghhO9Bg",
+          "signedAt": 1797749624389,
+          "certificate": {
+            "id": "6c24d32c-fae6-4b9a-a006-abfadda82395",
+            "name": "zingopine73518",
+            "address": "utest1z0k7pfmncheq2tu0ss96v6zaslqjqc8sazjg4tkvyvm36wd5shpz2tdj8vnpucl3neldcqysyfgzl36drpmerx4yysj0a8ytju0lyjj7",
+            "registration": "3c3ff5653feee899709747485d308be552b513136187a37c8800848654d65226",
+            "publicKey": "MCowBQYDK2VwAyEAMOH1M4twan0Hpum2kLfLLOJ0487hiai-qU_VnLVRTxA",
+            "issuedAt": 1797702187113,
+            "expiresAt": 1797788587113,
+            "signature": "FUVRX9qPkhxpdtR0Xtt3HWBh27_0lIt5BkIRK-uk4zQ45SdvIrFczUkpcrVaG1pkQz7i1_Sfr6s7GeFr7ThzAQ"
+          },
+          "signature": "GGSbPYHitwwZoqFwUjU5pNiSqI3S_DBsKVpqAWAAlTxSjErgDlR-pXEMP7a11OTEGEjJseLJ6NmPd09F5pzwAA"
+        },
+        {
+          "kind": "sign",
+          "id": "d675d1e8-ad8e-4d50-a0d6-1bafe67eb5f8",
+          "text": "Напоминать о продлении имени Zcash за 30 дней до окончания регистрации.",
+          "parent": "FqRiIIh1n9y0K0h_SDY3JQLaNjhs_h_J8C5v9udZ5A9toAd0M2Q9vLEdkUVksCUS75ksxqzi3PZJoWLghhO9Bg",
+          "signedAt": 1797749722345,
+          "certificate": {
+            "id": "9c161f0f-e000-4e55-96f0-62acea3e6d6b",
+            "name": "zingosky73518",
+            "address": "utest129a2v5n44x689d5egc0yee3jqzxcclj4wuqvk29nq9axguewqsw92a38ngp9lckjh64j77radx5j85jqem4hh4smk30373kg6cnns2re",
+            "registration": "81283b1ffb63e99ea4715d5779e4bb6f213f9b1e53e8c33c25bb37a4ff841bb4",
+            "publicKey": "MCowBQYDK2VwAyEAeQIy3-Wqt5hOtioriliSzP5IUJxIm3St8F21RElGMOY",
+            "issuedAt": 1797702197689,
+            "expiresAt": 1797788597689,
+            "signature": "3sVh3PpYkPFBBDZy95TvN7xIUsHg5qlocyaRLOpeBvOrbjBIWvMk6y0Cso7NnnjuRo8S0Ken5ygPnQ-OZQ--Bg"
+          },
+          "signature": "pSI2qefAXTJ4gVIToZhywAzpiurnqE4qQcaJH9L6NGmVD9VkKRae8pBfx1oFUCohyAJe9tt4I8nNB9UCkjDwDw"
+        }
+      ]
+    }
+  ]
+}

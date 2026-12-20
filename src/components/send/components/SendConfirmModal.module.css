@@ -28,6 +28,17 @@
   color: var(--fg-muted);
 }
 
+/* Keep a single testnet card in the dialog's own scroll area. The compact
+   batch limit clips the missing-profile warning and hides social links. */
+.singleProfile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profileHero {
+  text-align: center;
+}
+
 /* Four recipients show, then the list scrolls. */
 .recipients {
   display: flex;

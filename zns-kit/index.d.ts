@@ -7,7 +7,14 @@ export type Profile = {
 
 export type ClaimDraft = { name: string; address: string; memo: string };
 export type Petition = { id: string; name: string; text: string; createdAt: number; count: number };
-export type Signature = { name: string; address: string; signedAt: number; signature: string };
+export type Signature = {
+  name: string;
+  address: string;
+  signedAt: number;
+  signature: string;
+  registration?: string;
+  publicKey?: string;
+};
 
 export interface ZnsKit {
   resolveName(name: string): Promise<string>;
