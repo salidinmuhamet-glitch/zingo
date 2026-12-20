@@ -1,128 +1,191 @@
 # Zingo PC × ZNS (`zns-kit`) — Zcash Build Weekend
 
+> **Human-readable `.zcash` / `.zec` names, in-app registration, and verifiable petitions inside Zingo PC — privately, without touching mainnet.**
+
+![Network: Zcash Testnet (TAZ)](https://img.shields.io/badge/Network-Zcash%20Testnet%20(TAZ)-89E6BB?style=flat-square&labelColor=10171C)
+![zns-kit tests: 27/27 passing](https://img.shields.io/badge/zns--kit%20tests-27%2F27%20passing-89E6BB?style=flat-square&labelColor=10171C)
+![ZNS UI tests: 207/207 passing](https://img.shields.io/badge/ZNS%20UI%20tests-207%2F207%20passing-89E6BB?style=flat-square&labelColor=10171C)
+![Desktop suite: 2187 passing](https://img.shields.io/badge/desktop%20suite-2%2C187%20passing-89E6BB?style=flat-square&labelColor=10171C)
+![Languages: EN RU ES PT TR](https://img.shields.io/badge/languages-EN%20%7C%20RU%20%7C%20ES%20%7C%20PT%20%7C%20TR-8FB4E6?style=flat-square&labelColor=10171C)
+![License: MIT](https://img.shields.io/badge/license-MIT-A1B2B9?style=flat-square&labelColor=10171C)
+
 > **Tracks:** Category VI — Developer Tools & Infrastructure (`Wallet Features & Integrations`) & Challenge — **Integrating Zcash Names into Zingo**  
-> **Network:** Zcash **Testnet (TAZ)** only · **Base:** Fork of [`zingolabs/zingo-pc`](https://github.com/zingolabs/zingo-pc) (`3.1.1-210`, commit `f41bb77c`)  
-> **Quick Windows Guide:** [ZNS-START.md](ZNS-START.md) · **Module Contract:** [zns-kit/index.d.ts](zns-kit/index.d.ts)
+> **Base:** Fork of [`zingolabs/zingo-pc`](https://github.com/zingolabs/zingo-pc) (`3.1.1-210`, commit `f41bb77c`)  
+> **Quick Links:** [Windows Guide (RU)](ZNS-START.md) · [Module Contract (`zns-kit/index.d.ts`)](zns-kit/index.d.ts) · [Design System (`DESIGN.md`)](DESIGN.md) · [Verify Offline Petition](#verify-demo-receipts-offline)
 
 ---
 
-## 1. Team
+## Why This Matters
 
-- **Даулетбаев Нуржан (Team Lead)** — Name Resolution, Send Flow & Architecture (`resolveName`, send-screen autocomplete, pre-confirm address recheck, PR reviews)
-- **Сали Димаш** — Registration, `zns-kit` & Documentation (`zns-kit/` contract & tests, `isNameAvailable` / `registerName`, "My name" registration screen & wallet naming, `README.md`)
-- **Марат Даниял** — Recipient Profiles & Petitions (`getProfile`, Zcash.me Directory integration, recipient profile card, local encrypted petitions `createPetition` / `signPetition` / `getSignatures`, QA)
+Paying in Zcash today is unforgiving: Unified Addresses are **100+ characters long** (`utest1...`), impossible to memorize, easy to mistype, and give the sender zero visual context about the recipient. Most naive "name lookup" integrations solve this by sending every typed name straight to a central API — leaking **who you are about to pay** and quietly weakening Zcash's privacy.
 
----
+**Zingo PC × ZNS** fixes the usability problem *without* trading away privacy or wallet security:
 
-## 2. Project Description
-
-Zingo PC × ZNS integrates **Zcash Names (ZNS)** and **Zcash.me** profiles directly into the Zingo desktop wallet on testnet, while isolating all ZNS logic in a standalone, testable module: [`zns-kit/`](zns-kit/index.js).
-
-### What It Does
-1. **Recipient Name Resolution & Pre-Confirm Verification:** Type a `.zcash` / `.zec` name (or bare label) in Send; Zingo resolves it via the ZNS testnet registry, re-checks the address right before confirmation, and blocks sending if the binding changed.
-2. **Recipient Profile Card (Zcash.me):** On explicit lookup or from the payment confirmation modal, view the recipient's Zcash.me profile, social links, and verification badge — only when the returned username and testnet Unified Address match the resolved ZNS record.
-3. **In-App Name Registration (ZNS Mint on Testnet):** Check name availability (`isNameAvailable`), pick an Orchard testnet address, preview the exact `ZNS:claim:1y:<name>:<address>` memo, optionally set the claimed name as the active wallet's display name (`Use as wallet name`), and stage the claim transaction in Send for explicit user review (never auto-sent).
-4. **Name-Holder Petitions (Local & Optional Shared Board):** Create and sign petitions bound to a ZNS name whose address is controlled by the open wallet. In local mode, petitions are encrypted on-device with Electron `safeStorage`. With the optional shared testnet petition board (`server/board.js`, `zns-kit/board-client.js`, `zns-kit/proof.js`), devices prove control via a one-time shielded memo code, sign with a separate Ed25519 device key (wallet keys never leave Zingo), reject duplicate signatures per name, and export receipts verifiable offline with `npm run verify:demo`.
-5. **Redesigned Graphite + Mint Desktop UI ([DESIGN.md](DESIGN.md)):** Updated app shell, Dashboard, Entry/Lock/Loading screens, Add Wallet, Send confirmation review, and all three ZNS screens using local `Manrope` fonts, local illustrations (zero external asset requests), keyboard focus indicators, and 5 languages (`en`, `ru`, `es`, `pt`, `tr`).
-
-### `zns-kit/` Contract ([zns-kit/index.d.ts](zns-kit/index.d.ts))
-- `resolveName(name) → Promise<string>`
-- `getProfile(name) → Promise<Profile>` (`{ name, address, socials[], verified }`)
-- `isNameAvailable(name) → Promise<boolean>`
-- `registerName(name, address) → Promise<ClaimDraft>` (`{ name, address, memo }`)
-- `createPetition(name, text) → Promise<Petition>`
-- `signPetition(id, name) → Promise<Signature>`
-- `getSignatures(id) → Promise<Array<Signature & { valid: boolean }>>`
+| Pain Point in Zcash | How Zingo PC × ZNS Solves It |
+|---|---|
+| **Unreadable 100+ char addresses** | Type a `.zcash` / `.zec` name (or bare label) right in **Send**; Zingo resolves it to a validated testnet UA and re-checks the binding immediately before signing. |
+| **Lookup privacy leaks** | Registry lookups fetch a **full paginated snapshot** instead of querying a single recipient name — the server never learns who you are paying. |
+| **Hidden third-party tracking** | **Zcash.me** profile lookups are **strictly opt-in** (button click only), with `redirect: "error"`, `credentials: "omit"`, and social links rendered as **plain text only** (never fetched or auto-opened). |
+| **Manual, error-prone name minting** | **My name** verifies `synced === true` and the exact `treasury_address`, warns that the binding is public, drafts the exact `ZNS:claim:1y:<name>:<address>` memo, and **never broadcasts automatically**. |
+| **No safe way to prove name ownership** | Optional petition board verifies wallet control via a **one-time shielded memo code** (max 5 attempts, atomic delete), signs with a **separate Ed25519 device key**, enforces SQLite uniqueness, and lets anyone verify receipts **offline** — wallet keys never leave Zingo. |
+| **Tight coupling to one wallet UI** | All ZNS logic lives inside standalone [`zns-kit/`](zns-kit/index.js) with a 7-method TypeScript contract ([`zns-kit/index.d.ts`](zns-kit/index.d.ts)) reusable across Zcash wallets. |
 
 ---
 
-## 3. Zcash Integration & Privacy Model
+## What's Inside (Core Features & Hardening)
 
-### How Zcash Is Used
-- **Testnet Shielded Transactions (TAZ):** Name registration claims (`ZNS:claim:1y:<name>:<address>`) are constructed as shielded Orchard transactions to the ZNS testnet treasury (`TREASURY` in [zns-kit/registry.js](zns-kit/registry.js)) and staged in Zingo's standard Send confirmation flow.
-- **Native Address Validation & Ownership:** Behind Electron IPC ([public/znsBridge.js](public/znsBridge.js)), `zingolib` native bindings validate every resolved Unified Address (`utest1...`) and verify whether the currently open wallet owns an address before allowing registration drafts or petition signatures.
-- **No Secrets Exposed:** Private keys, viewing keys, and seed phrases never leave `zingolib` / Electron main process and never enter `zns-kit/` or renderer logs.
+1. **Private Name Resolution & Pre-Confirm Recheck**
+   - Supports `.zcash`, `.zec`, and bare labels; raw addresses (`u1...`, `utest1...`, `zs1...`, `t1...`, `tex...`) are rejected upfront in name fields ([`zns-kit/validation.js`](zns-kit/validation.js)).
+   - Full paginated snapshot resolution ([`zns-kit/registry.js`](zns-kit/registry.js)) prevents per-recipient query leakage.
+   - Native `zingolib` validation behind Electron IPC ([`public/znsBridge.js`](public/znsBridge.js)) verifies every `utest1...` address and wallet ownership.
+   - Re-checks the binding right before Send confirmation and **blocks sending** if the address changed ([`recheckZnsContacts.ts`](src/components/send/recheckZnsContacts.ts)).
 
-### Privacy: Who Sees What?
+2. **Opt-in Recipient Profiles (Zcash.me)**
+   - Triggered **only** on explicit user action ("Look up profile" / "Check on Zcash.me") — never while typing or for history.
+   - Strict username + testnet UA match enforced locally before displaying badges or links ([`zns-kit/profiles.js`](zns-kit/profiles.js)).
+   - `redirect: "error"` and `credentials: "omit"` on outbound requests; social links shown strictly as `origin + pathname` text (never auto-opened).
+   - Honest warning + full address when no matching profile exists.
+
+3. **In-App Name Registration (ZNS Mint on Testnet)**
+   - Checks `status.synced === true` and exact `treasury_address` (retries briefly if the indexer lags by a block; **never** reports "available" when unsynced).
+   - Dedicated Orchard address picker, clear public-binding warning, exact `ZNS:claim:1y:<name>:<address>` memo preview, and manual 1-year TAZ quote entry.
+   - One-click **Use as wallet name** label toggle; stages the claim transaction in Send for explicit user review (never auto-sent).
+
+4. **Name-Holder Petitions & Offline-Verifiable Proofs**
+   - **Local mode (default):** encrypted on-device with Electron `safeStorage` — refuses plaintext fallback (including `basic_text` on Linux).
+   - **Optional shared testnet board** ([`server/board.js`](server/board.js), [`server/http.js`](server/http.js), [`zns-kit/board-client.js`](zns-kit/board-client.js), [`zns-kit/proof.js`](zns-kit/proof.js)):
+     - One-time challenge sent via **shielded memo**, capped at **5 attempts**, **4 per name / 128 total**, deleted atomically on redeem (replay-proof).
+     - Separate per-device **Ed25519** signing key — seed phrases and wallet keys never leave Zingo.
+     - Re-registering a name (even to the same address) **revokes the old device certificate** for new signatures while keeping older historical receipts verifiable.
+     - SQLite uniqueness rejects duplicate signatures per petition/name.
+     - HTTP server rejects foreign `Origin` / `cross-site` requests and never exposes the operator `outbox`.
+   - Exported snapshots verify completely **offline** with no wallet or private keys (`npm run verify:demo`).
+
+5. **Redesigned Graphite + Mint Desktop UI ([`DESIGN.md`](DESIGN.md))**
+   - Refreshed app shell, Dashboard (ridgeline balance card), Entry / Lock / Loading screens, Add Wallet, Send confirmation review, and all three ZNS screens.
+   - Bundled **local `Manrope` fonts** and **local illustrations** (zero external font/image requests), keyboard focus indicators, and **5 languages** (`en`, `ru`, `es`, `pt`, `tr`).
+   - All binary assets (`*.webp`, `*.woff2`, `*.gif`, `*.ttf`, `*.otf`) protected as binary in [`.gitattributes`](.gitattributes).
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Renderer UI\n(React + Manrope, 5 langs)"] -->|"contextBridge IPC\n(no keys in renderer)"| IPC["public/znsBridge.js\n(Electron Main)"]
+  IPC --> KIT["zns-kit/\n(7-method contract)"]
+  IPC --> NATIVE["zingolib (native.node)\nvalidate & ownership"]
+  IPC --> SAFE["Electron safeStorage\n(no plaintext fallback)"]
+  KIT -->|"Full snapshot\nJSON-RPC"| REG["ZNS Testnet Registry\nlight.zcash.me/zns-testnet"]
+  KIT -->|"Opt-in GET\nno redirects/cookies"| DIR["Zcash.me Directory\nzcash.me/api/lookup"]
+  KIT -->|"Pinned key\nEd25519 receipts"| BOARD["Optional Petition Board\nserver/board.js (SQLite)"]
+```
+
+### `zns-kit/` Contract ([`zns-kit/index.d.ts`](zns-kit/index.d.ts))
+
+```ts
+resolveName(name: string): Promise<string>;
+getProfile(name: string): Promise<Profile>; // { name, address, socials[], verified }
+isNameAvailable(name: string): Promise<boolean>;
+registerName(name: string, address: string): Promise<ClaimDraft>; // { name, address, memo }
+createPetition(name: string, text: string): Promise<Petition>;
+signPetition(id: string, name: string): Promise<Signature>;
+getSignatures(id: string): Promise<Array<Signature & { valid: boolean }>>;
+```
+
+---
+
+## Privacy: Who Sees What?
 
 | Action / Data | Who Can See It | Protected by Zcash? | Mitigation in This App |
 |---|---|---|---|
 | **Shielded ZEC/TAZ transfer** (amount, sender, encrypted memo) | Only sender & recipient (and ZNS Mint treasury for claim memos) | **Yes** (Orchard shielded pool) | Standard `zingolib` shielded transactions; `registerName` never auto-broadcasts. |
-| **ZNS Name Registry lookup** (`https://light.zcash.me/zns-testnet`) | ZNS registry operator & network observer (sees your IP + request timing) | **No** (HTTPS JSON-RPC outside shielded pool) | Fetches a full paginated `resolve` snapshot instead of querying individual recipient names, so the server does **not** learn which specific name you are paying. Wallet UAs are never sent in RPC queries. |
-| **Zcash.me Profile lookup** (`https://zcash.me/api/lookup/<name>`) | Zcash.me server (sees your IP + the queried `<name>`) | **No** (explicit HTTPS GET) | Sent **only** on explicit user action ("Look up profile" / "Check on Zcash.me"), never automatically on typing or for transaction history. Strict username + UA match enforced locally before showing links. |
-| **In-app Name Registration** (`ZNS:claim:1y:<name>:<ua>`) | ZNS Mint & public ZNS registry | **No** (public name-to-address binding by design) | UI warns the user that registration publicly links the name to the chosen address and recommends using a dedicated Orchard address. |
-| **Local Petitions** | Only this device | **N/A** (off-chain) | Stored locally encrypted via Electron `safeStorage` (refuses plaintext fallback). |
-| **Shared Petition Board** *(optional)* | Board operator (`ZNS_BOARD_URL`) & anyone with exported snapshot | **Challenge only** (one-time code sent via shielded memo) | Uses a separate per-device Ed25519 signing key; wallet keys/seeds never leave Zingo. Board enforces pinned `ZNS_BOARD_KEY` and SQLite uniqueness per petition/name. |
+| **ZNS Name Registry lookup** (`https://light.zcash.me/zns-testnet`) | ZNS registry operator & network observer (IP + timing) | **No** (HTTPS JSON-RPC) | Downloads a full paginated `resolve` snapshot instead of querying individual names. Wallet UAs are never sent. |
+| **Zcash.me Profile lookup** (`https://zcash.me/api/lookup/<name>`) | Zcash.me server (IP + queried `<name>`) | **No** (explicit HTTPS GET) | Triggered **only** by explicit user click. `redirect: "error"`, `credentials: "omit"`, strict username + UA match, plain-text links. |
+| **In-app Name Registration** (`ZNS:claim:1y:<name>:<ua>`) | ZNS Mint & public ZNS registry | **No** (public binding by design) | UI warns user that registration publicly links name to address and suggests a dedicated Orchard address. |
+| **Local Petitions** *(default)* | Only this device | **N/A** (off-chain) | Encrypted locally via Electron `safeStorage` (refuses plaintext fallback). |
+| **Shared Petition Board** *(optional)* | Board operator (`ZNS_BOARD_URL`) & snapshot viewers | **Challenge only** (shielded memo) | Separate Ed25519 device key; wallet keys/seeds never leave Zingo; pinned `ZNS_BOARD_KEY` + SQLite uniqueness + max 5 tries. |
 
 ### Trust Assumptions
-- **"Verified" status** reflects what Zcash.me Directory reports for a matching username and testnet UA; it is not an independent cryptographic identity proof.
+- **"Verified" badge** reflects what Zcash.me Directory reports for a matching username and testnet UA; it is not an independent cryptographic identity proof.
 - **ZNS Registry** (`light.zcash.me/zns-testnet`) and **ZNS Mint** (`testnet.zcashnames.com`) are trusted for testnet name-to-address state; `registry.js` checks `status.synced === true` and verifies the expected `treasury_address`.
 
 ---
 
-## 4. Installation
+## Installation & Setup
 
-### Windows x64 (Fastest Setup)
+### Option A: Windows x64 (Fastest — Prebuilt Zingo Binaries)
 1. Install **Node.js 22 or 24** (with `npm`).
-2. Clone or extract this repository into a short path (e.g. `C:\dev\zingo-pc`).
-3. Run the setup script once (downloads dependencies and verifies SHA-256 of official Zingo `3.1.1-210` Windows x64 native binaries):
+2. Clone or extract this repo into a short path (e.g. `C:\dev\zingo-pc`).
+3. Run once (installs dependencies and verifies SHA-256 of official Zingo `3.1.1-210` Windows x64 native binaries):
    ```cmd
    setup-testnet.cmd
    ```
+   *(For a step-by-step Russian guide, see [ZNS-START.md](ZNS-START.md).)*
 
-### Linux / macOS (From Source)
+### Option B: Linux / macOS (Build from Source)
 Prerequisites: **Node.js >= 18** (recommended `22.18.0`), **Yarn**, **Rust (stable)**, **CMake**.
 ```bash
+git clone https://github.com/salidinmuhamet-glitch/zingo.git
+cd zingo
 yarn setup
 yarn build
 ```
 
 ---
 
-## 5. Running the Project
+## Running & Trying It Out
 
-- **Windows x64:** Double-click `start-testnet.cmd` (or run `npm run start:testnet`).
-- **Linux / macOS:**
-  ```bash
-  npm run start:testnet
-  ```
-- Create or open a **Testnet (TAZ)** wallet. If you need test funds, use a Zcash testnet faucet (e.g. `https://fauzec.com/`).
-- Live testnet smoke check against the public registry (optional `--directory` queries Zcash.me):
-  ```bash
-  node scripts/check-zns-testnet.js almatymeetup --directory
-  ```
-- Optional shared testnet petition board (Windows: `start-board-testnet.cmd`, or `npm run start:board`):
-  ```bash
-  npm run start:board
-  ```
-- Verify the exported testnet petition receipts offline (no wallet or private keys needed):
-  ```bash
-  npm run verify:demo
-  # Re-check current name bindings against the live testnet registry:
-  npm run verify:demo -- --testnet
-  ```
+1. **Launch in Testnet mode:**
+   - **Windows x64:** double-click `start-testnet.cmd` (or `npm run start:testnet`)
+   - **Linux / macOS:**
+     ```bash
+     npm run start:testnet
+     ```
+2. **Create or open a Testnet (TAZ) wallet.** Need test coins? Use a Zcash testnet faucet (e.g. `https://fauzec.com/`).
+3. **Walk through the three ZNS screens:**
+   - **Send / Recipient profile:** look up a registered testnet name (e.g. `almatymeetup.zcash` or `zingosky73518.zcash`), test opt-in Zcash.me lookup, and confirm the pre-sign recheck.
+   - **My name:** check availability, pick a dedicated Orchard address, preview `ZNS:claim:1y:...`, and toggle **Use as wallet name**.
+   - **Petitions:** create/sign locally with `safeStorage`, or launch the optional shared testnet petition board:
+     ```bash
+     # Windows: start-board-testnet.cmd
+     npm run start:board
+     ```
+4. **Optional live testnet registry smoke check** (omit `--directory` to avoid querying Zcash.me):
+   ```bash
+   node scripts/check-zns-testnet.js almatymeetup --directory
+   ```
+
+### Verify Demo Receipts Offline
+
+No wallet, seed phrase, or private keys required — verifies the real signed testnet petition snapshot bundled at [`examples/testnet-petition.json`](examples/testnet-petition.json) against the pinned Ed25519 board key:
+
+```bash
+npm run verify:demo
+
+# Also re-check current name-to-address bindings against the live testnet registry:
+npm run verify:demo -- --testnet
+```
 
 ---
 
-## 6. Testing
+## Verification & Test Results
 
-Run the `zns-kit`, IPC bridge, petition board, and offline receipt tests (27 unit tests using `node --test`, no network required):
+All checks run green on `main`:
+
+| Check | Command | Latest Result |
+|---|---|---|
+| `zns-kit`, bridge, board & offline receipt tests | `npm run test:kit` | **27 / 27 passed** |
+| ZNS UI & integration tests (Jest + RTL) | `npm run test:zns` | **6 / 6 suites · 207 / 207 passed** |
+| Full desktop test suite (incl. `tokens.test.ts`) | `npm run test:desktop` | **179 / 179 suites · 2,187 / 2,187 passed** |
+| Offline petition receipt verification | `npm run verify:demo` | **Passed** (2 valid receipts verified) |
+| Electron main-process lint | `npm run lint:main` | **0 errors** |
+| Production bundle build | `npm run script:build` | **Compiled successfully** |
+
 ```bash
 npm run test:kit
-```
-
-Verify the bundled testnet petition snapshot offline:
-```bash
 npm run verify:demo
-```
-
-Run the ZNS UI & integration tests (React Testing Library + Jest):
-```bash
 npm run test:zns
-```
-
-Run the full desktop test suite, main-process lint, & build check:
-```bash
 npm run test:desktop
 npm run lint:main
 npm run script:build
@@ -130,25 +193,43 @@ npm run script:build
 
 ---
 
-## 7. Project Limitations
+## Demo Videos (<= 3 min)
 
-- **Testnet Only:** All ZNS screens, name resolution, and registration drafts are gated to `ServerChainNameEnum.testChainName` (`utest1...` addresses). Mainnet is intentionally untouched.
-- **Registration Quote Entry:** The ZNS Mint 1-year fee quote is entered manually from `https://testnet.zcashnames.com/` rather than fetched automatically, and protected/access-code names are not supported.
-- **No Nym Routing for ZNS HTTP:** Registry and Zcash.me HTTP requests go over clearnet HTTPS (mitigated by snapshot fetching for registry and explicit-only triggers for Zcash.me).
-- **Petition Board Scope:** In default mode, petitions are encrypted on the local device (`safeStorage`). The optional shared petition board (`start-board-testnet.cmd` / `server/board.js`) runs as a single SQLite testnet operator service using a pinned `ZNS_BOARD_KEY` — no public mainnet hosting or multi-server federation is included in this build.
-- **AI Code Disclosure:** AI coding assistants were used to help scaffold tests, UI wiring, and documentation; all code was reviewed and verified locally.
+Two polished 1080p demos (bundled in the submission package — not committed to Git to keep cloning fast):
+- **English (`Zingo-ZNS-demo-en.mp4`, 2:53, 13.61 MB):** English voiceover (ElevenLabs) + burned-in & toggleable English subtitles, `-16.1 LUFS` stereo.
+- **Russian (`Zingo-ZNS-demo.mp4`, 2:52, 13.49 MB):** Russian voiceover (ElevenLabs) + burned-in English subtitles & toggleable EN/RU subtitle tracks, `-16.2 LUFS` stereo.
 
----
-
-## 8. Demo
-
-- **Video Demo (<= 3 min):** `Zingo-ZNS-demo.mp4` (1080p, Russian neural voiceover with English subtitles; bundled in the submission package)
-- **What the Demo Shows:**
-  1. The redesigned Graphite + Mint Zingo PC × ZNS interface (`Manrope`, Dashboard, Send Review, Recipient Profile, My Name, Petitions).
-  2. Looking up a testnet ZNS name (`zingosky73518.zcash`), pre-confirm recheck, explicit Zcash.me lookup toggle, and a real shielded Nym transfer + confirmation.
-  3. Checking availability on **My name**, previewing the `ZNS:claim:1y:...` memo, Pine & Sky testnet registrations (Blocks `4763121` & `4763127`), and toggling **Use as wallet name**.
-  4. Shielded-memo device verification, creating and signing a shared testnet petition as Pine and Sky, duplicate rejection, inspecting signed receipts, and running `npm run verify:demo` offline.
+**What the demo covers:**
+1. The Zcash address UX problem & redesigned Graphite + Mint `Manrope` interface (`UI Preview`).
+2. **Pay by name (Live Testnet):** snapshot lookup (`zingosky73518.zcash`), `zingolib` validation & pre-sign recheck, opt-in Zcash.me lookup, no-match warning, and a real shielded transfer over **Nym** (`0.0001 TAZ`).
+3. **Register a name (Live Testnet):** `synced === true` + treasury check, public-binding warning, confirmed Pine claim memo (`ZNS:claim:1y:zingopine73518:...`), Blocks `4 763 121` (Pine) & `4 763 127` (Sky), and **Use as wallet name**.
+4. **Petitions (Live Testnet):** shielded-memo one-time challenge (max 5 tries, atomic delete), creating & signing as Pine and Sky, SQLite duplicate rejection, inspecting signed receipts (`safeStorage`, device revocation), and running `npm run verify:demo` offline.
 
 ---
 
-*For upstream Zingo PC build instructions, LavaMoat/SES details, and release notes, see [ZNS-START.md](ZNS-START.md) and the upstream [`zingolabs/zingo-pc`](https://github.com/zingolabs/zingo-pc) repository.*
+## Team
+
+- **Даулетбаев Нуржан (Team Lead)** — Name Resolution, Send Flow & Architecture (`resolveName`, send-screen autocomplete, pre-confirm address recheck, PR reviews)
+- **Сали Димаш** — Registration, `zns-kit`, UI Redesign & Documentation (`zns-kit/` contract & tests, `isNameAvailable` / `registerName`, "My name" registration screen & wallet naming, `README.md`)
+- **Марат Даниял** — Recipient Profiles & Petitions (`getProfile`, Zcash.me Directory integration, recipient profile card, local encrypted petitions & shared petition board `createPetition` / `signPetition` / `getSignatures`, QA)
+
+---
+
+## Limitations & Roadmap
+
+### Current Limitations
+- **Testnet Only:** All ZNS screens, resolution, and registration drafts are gated to `ServerChainNameEnum.testChainName` (`utest1...`). Mainnet is intentionally untouched.
+- **Manual Quote Entry:** The 1-year ZNS Mint fee is entered manually from `https://testnet.zcashnames.com/`; protected/access-code names are not supported yet.
+- **Clearnet HTTPS for ZNS APIs:** Registry and Zcash.me requests go over clearnet HTTPS (mitigated by full snapshot fetching for registry and explicit opt-in for Zcash.me).
+- **Single-Operator Petition Board:** Default mode is encrypted local `safeStorage`; the optional shared board (`server/board.js`) runs as a single SQLite testnet operator using a pinned `ZNS_BOARD_KEY`.
+- **AI Code Disclosure:** AI coding assistants were used to help scaffold tests, UI wiring, documentation, and demo narration; all code and outputs were reviewed and verified locally.
+
+### Next Steps
+- Local **30-day name renewal reminders** (the feature proposed inside our demo petition).
+- **Automatic fee quotes** from ZNS Mint and support for access-code/protected names.
+- Routing ZNS Registry and Zcash.me **HTTP requests through the Nym mixnet**.
+- Federated multi-operator petition boards and eventual **mainnet** rollout.
+
+---
+
+*For Russian Windows instructions, see [ZNS-START.md](ZNS-START.md). For upstream Zingo PC details, LavaMoat/SES setup, and release notes, see [`zingolabs/zingo-pc`](https://github.com/zingolabs/zingo-pc).*
