@@ -210,7 +210,7 @@ Two polished 1080p demos (bundled in the submission package — not committed to
 ## Team
 
 - **Даулетбаев Нуржан (Team Lead)** — Name Resolution, Send Flow & Architecture (`resolveName`, send-screen autocomplete, pre-confirm address recheck, PR reviews)
-- **Сали Димаш** — Registration, `zns-kit`, UI Redesign & Documentation (`zns-kit/` contract & tests, `isNameAvailable` / `registerName`, "My name" registration screen & wallet naming, `README.md`)
+- **Сали Дінмұхамет** — Registration, `zns-kit`, UI Redesign & Documentation (`zns-kit/` contract & tests, `isNameAvailable` / `registerName`, "My name" registration screen & wallet naming, `README.md`)
 - **Марат Даниял** — Recipient Profiles & Petitions (`getProfile`, Zcash.me Directory integration, recipient profile card, local encrypted petitions & shared petition board `createPetition` / `signPetition` / `getSignatures`, QA)
 
 ---
