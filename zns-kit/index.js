@@ -4,6 +4,7 @@ const { canonicalName, fail, testAddress } = require("./validation");
 const { readProfile } = require("./profiles");
 const { petitionMethods } = require("./petitions");
 const { TREASURY } = require("./registry");
+const { findLookalikes } = require("./lookalike");
 
 /**
  * A wallet adapter supplies native validation and ownership checks. No renderer,
@@ -55,4 +56,4 @@ function createZnsKit({ lookup, directory, validate, owns, petitions }) {
   });
 }
 
-module.exports = { createZnsKit };
+module.exports = { createZnsKit, findLookalikes };

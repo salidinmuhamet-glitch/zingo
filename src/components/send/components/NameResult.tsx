@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import cstyles from "../../common/Common.module.css";
 import Utils from "../../../utils/utils";
-import { isZnsAlias, resolveZnsAlias } from "../../../utils/zns";
+import { isZnsAlias, mergeZnsLookalikes, resolveZnsAlias, ZnsLookalike } from "../../../utils/zns";
 import { ServerChainNameEnum } from "../../appstate";
 import { useI18n } from "../../../i18n/i18n";
+import AlertBanner from "../../ui/AlertBanner";
 
 /** How long the field waits after the last keystroke before it looks a name up. */
 export const NAME_LOOKUP_MS = 700;
@@ -24,7 +25,7 @@ export const nameQueryOf = (text: string): string => {
 export type NameLookup =
   | { kind: "none" }
   | { kind: "loading"; name: string }
-  | { kind: "found"; name: string; address: string }
+  | { kind: "found"; name: string; address: string; lookalikes?: ZnsLookalike[] }
   | { kind: "missing"; name: string }
   | { kind: "failed"; name: string };
 
@@ -32,11 +33,13 @@ type NameResultProps = {
   lookup: Exclude<NameLookup, { kind: "none" }>;
   /** The label of the contact that holds the address the name points to. */
   contact?: string;
+  /** Saved ZNS aliases from the user's address book, for local lookalike checks. */
+  contactAliases?: string[];
   onPick: (name: string, address: string) => void;
 };
 
 /** The name being looked up under the recipient field, which a found one lets the user pick. */
-const NameResult: React.FC<NameResultProps> = ({ lookup, contact, onPick }) => {
+const NameResult: React.FC<NameResultProps> = ({ lookup, contact, contactAliases, onPick }) => {
   const { t } = useI18n();
   const line =
     lookup.kind === "loading"
@@ -47,6 +50,9 @@ const NameResult: React.FC<NameResultProps> = ({ lookup, contact, onPick }) => {
           ? t("zns.retry")
           : `${contact ? t("zns.your-contact", { name: contact }) : t("zns.new-contact")} · ${Utils.trimToSmall(lookup.address, 6)}`;
   const tone = lookup.kind === "missing" || lookup.kind === "failed" ? cstyles.red : cstyles.sublight;
+  const lookalikes =
+    lookup.kind === "found" ? mergeZnsLookalikes(lookup.name, lookup.lookalikes, contactAliases) : [];
+  const lookalikeText = lookalikes.map((m) => `${m.name}.zcash`).join(", ");
   const body = (
     <>
       <div>{lookup.name}</div>
@@ -54,23 +60,32 @@ const NameResult: React.FC<NameResultProps> = ({ lookup, contact, onPick }) => {
     </>
   );
   return lookup.kind === "found" ? (
-    <button
-      type="button"
-      aria-label={t("zns.pay", { name: lookup.name })}
-      onClick={() => onPick(lookup.name, lookup.address)}
-      style={{
-        display: "block",
-        width: "100%",
-        padding: "8px 4px",
-        background: "none",
-        border: "none",
-        color: "inherit",
-        cursor: "pointer",
-        textAlign: "left",
-      }}
-    >
-      {body}
-    </button>
+    <div>
+      <button
+        type="button"
+        aria-label={t("zns.pay", { name: lookup.name })}
+        onClick={() => onPick(lookup.name, lookup.address)}
+        style={{
+          display: "block",
+          width: "100%",
+          padding: "8px 4px",
+          background: "none",
+          border: "none",
+          color: "inherit",
+          cursor: "pointer",
+          textAlign: "left",
+        }}
+      >
+        {body}
+      </button>
+      {lookalikes.length > 0 && (
+        <AlertBanner tone="warning">
+          {t(lookalikes[0].fromContacts ? "zns.lookalike-contact" : "zns.lookalike-warning", {
+            names: lookalikeText,
+          })}
+        </AlertBanner>
+      )}
+    </div>
   ) : (
     <div role="status" style={{ padding: "8px 4px" }}>
       {body}
@@ -99,7 +114,12 @@ export function useNameLookup(nameQuery: string, chain: ServerChainNameEnum | ""
       if (cancelled) return;
       setLookup(
         result.ok
-          ? { kind: "found", name: nameQuery, address: result.address }
+          ? {
+              kind: "found",
+              name: nameQuery,
+              address: result.address,
+              ...(result.lookalikes?.length ? { lookalikes: result.lookalikes } : {}),
+            }
           : result.reason === "network"
             ? { kind: "failed", name: nameQuery }
             : { kind: "missing", name: nameQuery },

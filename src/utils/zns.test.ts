@@ -5,6 +5,7 @@ import {
   labelWithZnsAlias,
   znsAliasInLabel,
   resolveZnsAlias,
+  mergeZnsLookalikes,
   _clearZnsCacheForTests,
 } from "./zns";
 import { ServerChainNameEnum } from "../components/appstate";
@@ -202,6 +203,44 @@ describe("zns utility", () => {
       expect(main).toEqual({ ok: true, address: "u1qq...main" });
       expect(test).toEqual({ ok: true, address: "utest1qq...test" });
       expect(ipcRenderer.invoke).toHaveBeenCalledTimes(2);
+    });
+
+    it("caches lookalikes alongside resolved address", async () => {
+      ipcRenderer.invoke.mockResolvedValue({
+        ok: true,
+        address: "utest1spoof",
+        lookalikes: [{ name: "almatymeetup", reason: "confusable" }],
+      });
+      const first = await resolveZnsAlias("a1matymeetup.zcash", ServerChainNameEnum.testChainName);
+      const second = await resolveZnsAlias("a1matymeetup.zcash", ServerChainNameEnum.testChainName);
+      expect(first).toEqual({
+        ok: true,
+        address: "utest1spoof",
+        lookalikes: [{ name: "almatymeetup", reason: "confusable" }],
+      });
+      expect(second).toEqual(first);
+      expect(ipcRenderer.invoke).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("mergeZnsLookalikes", () => {
+    it("merges registry lookalikes with saved contact matches and prioritizes contacts", () => {
+      const merged = mergeZnsLookalikes(
+        "a1matymeetup.zcash",
+        [{ name: "almatymeetupp", reason: "typo" }],
+        ["almatymeetup.zcash"],
+      );
+      expect(merged).toEqual([
+        { name: "almatymeetup", reason: "confusable", fromContacts: true },
+        { name: "almatymeetupp", reason: "typo" },
+      ]);
+    });
+
+    it("detects confusables like rn->m and ignores unrelated names", () => {
+      expect(mergeZnsLookalikes("rnaria.zec", [], ["maria.zcash", "zingopine73518.zcash"])).toEqual([
+        { name: "maria", reason: "confusable", fromContacts: true },
+      ]);
+      expect(mergeZnsLookalikes("zingosky73518.zcash", [], ["zingopine73518.zcash"])).toEqual([]);
     });
   });
 });

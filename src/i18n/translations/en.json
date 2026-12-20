@@ -30,6 +30,8 @@
     "slow-down": "Too many pending requests. Try again later.",
     "profile-missing": "No Zcash.me profile found. Check the full testnet address before sending.",
     "profile-mismatch": "Zcash.me lists a different name or address. Its profile is hidden. Check the recipient.",
+    "lookalike-warning": "Looks very similar to {names}. Check the full address before sending.",
+    "lookalike-contact": "Looks very similar to your contact {names}. Check the full address before sending.",
     "owned": "Registered to this wallet",
     "mint-block": "Testnet registry · block {height} · registration transaction",
     "rename": "Use as wallet name",

@@ -8,6 +8,7 @@ const { createDirectory, readProfile } = require("../zns-kit/profiles");
 const { createPetitionStore } = require("../zns-kit/petitions");
 const { createBoardClient } = require("../zns-kit/board-client");
 const { canonicalName, fail, ZnsError } = require("../zns-kit/validation");
+const { findLookalikes } = require("../zns-kit/lookalike");
 
 function localStorageAdapter(file, safeStorage) {
   async function requireEncryption() {
@@ -106,7 +107,10 @@ function installZns({
   handle(
     "zns:profile",
     (name) => readProfile(name, kit.resolveName, directory),
-    ({ profile, status }) => ({ value: profile, status }),
+    ({ profile, status }) => {
+      const lookalikes = findLookalikes(profile.name, typeof lookup.names === "function" ? lookup.names() : []);
+      return lookalikes.length ? { value: profile, status, lookalikes } : { value: profile, status };
+    },
   );
   handle("zns:owned", async (input) => {
     const name = canonicalName(input);
@@ -130,7 +134,9 @@ function installZns({
   });
   return async (name) => {
     try {
-      return { ok: true, address: await kit.resolveName(name) };
+      const address = await kit.resolveName(name);
+      const lookalikes = findLookalikes(name, typeof lookup.names === "function" ? lookup.names() : []);
+      return lookalikes.length ? { ok: true, address, lookalikes } : { ok: true, address };
     } catch (error) {
       const known = error instanceof ZnsError && ["not-found", "invalid-name"].includes(error.code);
       return { ok: false, reason: known ? error.code : "network" };

@@ -1,7 +1,7 @@
 import type { Petition, Profile, ZnsKit } from "../../../zns-kit";
 import { ipcRenderer } from "../../electronBridge";
 import { ServerChainNameEnum } from "../appstate";
-import { resolveZnsAlias } from "../../utils/zns";
+import { resolveZnsAlias, ZnsLookalike } from "../../utils/zns";
 
 async function invoke<T>(channel: string, ...args: string[]): Promise<T> {
   const result = await ipcRenderer.invoke(channel, ...args);
@@ -34,11 +34,19 @@ export async function verifyDevice(name: string, request: boolean): Promise<Devi
   if (!result?.ok) throw new Error(result?.reason ?? "network");
   return result.value;
 }
-export type ProfileResult = { profile: Profile; status: "matched" | "missing" | "mismatch" };
+export type ProfileResult = {
+  profile: Profile;
+  status: "matched" | "missing" | "mismatch";
+  lookalikes?: ZnsLookalike[];
+};
 export async function recipientProfile(name: string): Promise<ProfileResult> {
   const result = await ipcRenderer.invoke("zns:profile", name);
   if (!result?.ok) throw new Error(result?.reason ?? "network");
-  return { profile: result.value, status: result.status ?? "matched" };
+  return {
+    profile: result.value,
+    status: result.status ?? "matched",
+    ...(Array.isArray(result.lookalikes) && result.lookalikes.length ? { lookalikes: result.lookalikes } : {}),
+  };
 }
 export type OwnedName = { name: string; address: string; txid: string; height: number };
 export const ownedName = (name: string) => invoke<OwnedName>("zns:owned", name);

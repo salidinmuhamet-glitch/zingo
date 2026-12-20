@@ -31,11 +31,17 @@ const ZNS_NAME_RE = /^[a-z0-9]{1,62}$/i;
 const ZNS_ALIAS_RE = /^([a-z0-9]{1,62})\.(?:zcash|zec)$/i;
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
-type CacheEntry = { address: string | null; expiresAt: number };
+export type ZnsLookalike = {
+  name: string;
+  reason: "confusable" | "typo";
+  fromContacts?: boolean;
+};
+
+type CacheEntry = { address: string | null; lookalikes?: ZnsLookalike[]; expiresAt: number };
 const cache: Map<string, CacheEntry> = new Map();
 
 export type ZnsResolveResult =
-  | { ok: true; address: string }
+  | { ok: true; address: string; lookalikes?: ZnsLookalike[] }
   | { ok: false; reason: "not-found" | "network" | "unsupported-chain" | "invalid-name" };
 
 /** True if `s` looks like a ZNS alias (e.g. "alice.zcash" or "alice.zec"). */
@@ -104,7 +110,11 @@ export async function resolveZnsAlias(
   const cacheKey = `${chain}:${bare}`;
   const cached = cache.get(cacheKey);
   if (!fresh && cached && cached.expiresAt > Date.now()) {
-    return cached.address ? { ok: true, address: cached.address } : { ok: false, reason: "not-found" };
+    return cached.address
+      ? cached.lookalikes?.length
+        ? { ok: true, address: cached.address, lookalikes: cached.lookalikes }
+        : { ok: true, address: cached.address }
+      : { ok: false, reason: "not-found" };
   }
 
   let result: ZnsResolveResult;
@@ -118,12 +128,94 @@ export async function resolveZnsAlias(
   // Cache successful resolutions and not-found (negative caching), but NOT
   // network / unsupported-chain errors — those should retry next call.
   if (result?.ok) {
-    cache.set(cacheKey, { address: result.address, expiresAt: Date.now() + CACHE_TTL_MS });
+    cache.set(cacheKey, {
+      address: result.address,
+      lookalikes: result.lookalikes,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
   } else if (result?.reason === "not-found") {
     cache.set(cacheKey, { address: null, expiresAt: Date.now() + CACHE_TTL_MS });
   }
 
   return result;
+}
+
+function bareZnsLabel(input: string): string {
+  const trimmed = input.trim().toLowerCase();
+  const bare = trimmed.includes(".") ? extractZnsName(trimmed) ?? "" : trimmed;
+  return ZNS_NAME_RE.test(bare) ? bare : "";
+}
+
+function confusableSkeleton(bare: string): string {
+  return bare
+    .replace(/rn/g, "m")
+    .replace(/vv/g, "w")
+    .replace(/cl/g, "d")
+    .replace(/[01i538]/g, (ch) => ({ 0: "o", 1: "l", i: "l", 5: "s", 3: "e", 8: "b" })[ch] ?? ch);
+}
+
+function damerauDistance1(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) {
+    if (i + 1 < a.length && a[i] === b[i + 1] && a[i + 1] === b[i]) {
+      return a.slice(i + 2) === b.slice(i + 2);
+    }
+    return a.slice(i + 1) === b.slice(i + 1);
+  }
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+/**
+ * Merges lookalike warnings returned from the main-process registry snapshot
+ * with local matches against saved ZNS aliases in the user's address book.
+ * Runs completely locally with zero network requests.
+ */
+export function mergeZnsLookalikes(
+  targetInput: string,
+  registryLookalikes: ZnsLookalike[] = [],
+  contactAliases: string[] = [],
+  limit = 3,
+): ZnsLookalike[] {
+  const target = bareZnsLabel(targetInput);
+  if (!target) return [];
+
+  const targetSkel = confusableSkeleton(target);
+  const byName = new Map<string, ZnsLookalike>();
+
+  for (const item of registryLookalikes) {
+    const clean = bareZnsLabel(item.name);
+    if (!clean || clean === target) continue;
+    byName.set(clean, { name: clean, reason: item.reason, ...(item.fromContacts ? { fromContacts: true } : {}) });
+  }
+
+  for (const alias of contactAliases) {
+    const clean = bareZnsLabel(alias);
+    if (!clean || clean === target) continue;
+    let reason: "confusable" | "typo" | null = null;
+    if (target.length >= 4 && clean.length >= 4 && targetSkel === confusableSkeleton(clean)) {
+      reason = "confusable";
+    } else if (target.length >= 5 && clean.length >= 5 && damerauDistance1(target, clean)) {
+      reason = "typo";
+    }
+    if (reason) {
+      const prev = byName.get(clean);
+      byName.set(clean, {
+        name: clean,
+        reason: prev?.reason === "confusable" || reason === "confusable" ? "confusable" : "typo",
+        fromContacts: true,
+      });
+    }
+  }
+
+  return [...byName.values()]
+    .sort((a, b) => {
+      if (Boolean(b.fromContacts) !== Boolean(a.fromContacts)) return b.fromContacts ? 1 : -1;
+      if (a.reason !== b.reason) return a.reason === "confusable" ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    })
+    .slice(0, limit);
 }
 
 /** Test-only: drop all cached entries. */

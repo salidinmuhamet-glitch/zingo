@@ -30,6 +30,8 @@
     "slow-down": "Çok fazla istek var. Sonra tekrar deneyin.",
     "profile-missing": "Zcash.me profili bulunamadı. Göndermeden önce testnet adresini kontrol edin.",
     "profile-mismatch": "Zcash.me adı veya adresi farklı. Profil gizlendi. Alıcıyı kontrol edin.",
+    "lookalike-warning": "{names} adına çok benziyor. Göndermeden önce tam adresi kontrol edin.",
+    "lookalike-contact": "Kişinizdeki {names} adına çok benziyor. Göndermeden önce tam adresi kontrol edin.",
     "owned": "Bu cüzdana kayıtlı",
     "mint-block": "Testnet kaydı · blok {height} · kayıt işlemi",
     "rename": "Cüzdan adı olarak kullan",

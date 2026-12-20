@@ -97,3 +97,61 @@ test("a petition round-trips through the file and only public receipt data leave
   assert.doesNotMatch(JSON.stringify([list, receipts]), /PRIVATE KEY/);
   assert.deepEqual(await bridge.call("sign", item.id, "alice"), { ok: false, reason: "already-signed" });
 });
+
+test("resolve and profile attach local lookalike warnings from the snapshot without extra RPC calls", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "zns-lookalike-"));
+  t.after(async () => {
+    await fs.rm(path.join(dir, "zns-testnet.bin"), { force: true });
+    await fs.rmdir(dir);
+  });
+  const handlers = new Map();
+  const spoofAddr = "utest1" + "p".repeat(85);
+  let resolveCalls = 0;
+  const resolve = installZns({
+    ipcMain: { handle: (name, handler) => handlers.set(name, handler) },
+    app: { getPath: () => dir },
+    requireNative: () => ({
+      parse_address: () =>
+        JSON.stringify({
+          status: "success",
+          chain_name: "test",
+          address_kind: "unified",
+          receivers_available: ["orchard"],
+        }),
+      wallet_kind: () => JSON.stringify({ kind: "Loaded from seed or mnemonic phrase" }),
+      check_my_address: () => JSON.stringify({ is_wallet_address: false }),
+    }),
+    safeStorage: {
+      isAsyncEncryptionAvailable: async () => true,
+      getSelectedStorageBackend: () => "gnome_libsecret",
+      encryptStringAsync: async (data) => Buffer.from(data),
+      decryptStringAsync: async (bytes) => ({ result: bytes.toString() }),
+    },
+    fetchFn: async (url, options) => {
+      if (url.startsWith("https://zcash.me/")) return { ok: false, status: 404, json: async () => ({}) };
+      const { method } = JSON.parse(options.body);
+      if (method === "resolve") resolveCalls++;
+      const result =
+        method === "status"
+          ? status
+          : [
+              { name: "almatymeetup", address },
+              { name: "a1matymeetup", address: spoofAddr },
+            ];
+      return { ok: true, json: async () => ({ jsonrpc: "2.0", id: 1, result }) };
+    },
+  });
+
+  const resolved = await resolve("a1matymeetup");
+  assert.deepEqual(resolved, {
+    ok: true,
+    address: spoofAddr,
+    lookalikes: [{ name: "almatymeetup", reason: "confusable" }],
+  });
+  assert.equal(resolveCalls, 1);
+
+  const profile = await handlers.get("zns:profile")(null, "a1matymeetup.zcash");
+  assert.equal(profile.ok, true);
+  assert.deepEqual(profile.lookalikes, [{ name: "almatymeetup", reason: "confusable" }]);
+  assert.equal(resolveCalls, 2);
+});

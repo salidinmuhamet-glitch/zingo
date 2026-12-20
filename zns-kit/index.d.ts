@@ -38,4 +38,15 @@ export interface ZnsAdapters {
   };
 }
 
+export type LookalikeMatch = {
+  name: string;
+  reason: "confusable" | "typo";
+  fromContacts?: boolean;
+};
+
 export function createZnsKit(adapters: ZnsAdapters): ZnsKit;
+export function findLookalikes(
+  target: string,
+  candidates: Iterable<string>,
+  options?: { limit?: number; priority?: Iterable<string> },
+): LookalikeMatch[];

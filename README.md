@@ -3,9 +3,9 @@
 > **Human-readable `.zcash` / `.zec` names, in-app registration, and verifiable petitions inside Zingo PC — privately, without touching mainnet.**
 
 ![Network: Zcash Testnet (TAZ)](https://img.shields.io/badge/Network-Zcash%20Testnet%20(TAZ)-89E6BB?style=flat-square&labelColor=10171C)
-![zns-kit tests: 27/27 passing](https://img.shields.io/badge/zns--kit%20tests-27%2F27%20passing-89E6BB?style=flat-square&labelColor=10171C)
-![ZNS UI tests: 207/207 passing](https://img.shields.io/badge/ZNS%20UI%20tests-207%2F207%20passing-89E6BB?style=flat-square&labelColor=10171C)
-![Desktop suite: 2187 passing](https://img.shields.io/badge/desktop%20suite-2%2C187%20passing-89E6BB?style=flat-square&labelColor=10171C)
+![zns-kit tests: 32/32 passing](https://img.shields.io/badge/zns--kit%20tests-32%2F32%20passing-89E6BB?style=flat-square&labelColor=10171C)
+![ZNS UI tests: 214/214 passing](https://img.shields.io/badge/ZNS%20UI%20tests-214%2F214%20passing-89E6BB?style=flat-square&labelColor=10171C)
+![Desktop suite: 2194 passing](https://img.shields.io/badge/desktop%20suite-2%2C194%20passing-89E6BB?style=flat-square&labelColor=10171C)
 ![Languages: EN RU ES PT TR](https://img.shields.io/badge/languages-EN%20%7C%20RU%20%7C%20ES%20%7C%20PT%20%7C%20TR-8FB4E6?style=flat-square&labelColor=10171C)
 ![License: MIT](https://img.shields.io/badge/license-MIT-A1B2B9?style=flat-square&labelColor=10171C)
 
@@ -24,6 +24,7 @@ Paying in Zcash today is unforgiving: Unified Addresses are **100+ characters lo
 | Pain Point in Zcash | How Zingo PC × ZNS Solves It |
 |---|---|
 | **Unreadable 100+ char addresses** | Type a `.zcash` / `.zec` name (or bare label) right in **Send**; Zingo resolves it to a validated testnet UA and re-checks the binding immediately before signing. |
+| **Lookalike / spoofing names** | Local anti-spoofing guard ([`zns-kit/lookalike.js`](zns-kit/lookalike.js)) checks visual confusables (`0↔o`, `1↔l↔i`, `rn↔m`, `vv↔w`) and 1-char typos/transpositions against the already-fetched snapshot and saved contacts — **zero extra network requests**. |
 | **Lookup privacy leaks** | Registry lookups fetch a **full paginated snapshot** instead of querying a single recipient name — the server never learns who you are paying. |
 | **Hidden third-party tracking** | **Zcash.me** profile lookups are **strictly opt-in** (button click only), with `redirect: "error"`, `credentials: "omit"`, and social links rendered as **plain text only** (never fetched or auto-opened). |
 | **Manual, error-prone name minting** | **My name** verifies `synced === true` and the exact `treasury_address`, warns that the binding is public, drafts the exact `ZNS:claim:1y:<name>:<address>` memo, and **never broadcasts automatically**. |
@@ -34,9 +35,10 @@ Paying in Zcash today is unforgiving: Unified Addresses are **100+ characters lo
 
 ## What's Inside (Core Features & Hardening)
 
-1. **Private Name Resolution & Pre-Confirm Recheck**
+1. **Private Name Resolution, Lookalike Guard & Pre-Confirm Recheck**
    - Supports `.zcash`, `.zec`, and bare labels; raw addresses (`u1...`, `utest1...`, `zs1...`, `t1...`, `tex...`) are rejected upfront in name fields ([`zns-kit/validation.js`](zns-kit/validation.js)).
    - Full paginated snapshot resolution ([`zns-kit/registry.js`](zns-kit/registry.js)) prevents per-recipient query leakage.
+   - **Local Anti-Spoofing / Lookalike Guard** ([`zns-kit/lookalike.js`](zns-kit/lookalike.js)): automatically flags visual lookalikes (`a1matymeetup` vs `almatymeetup`, `rnaria` vs `maria`, `0↔o`, `1↔l↔i`, `5↔s`, `3↔e`, `8↔b`, `rn↔m`, `vv↔w`, `cl↔d`) and 1-edit Damerau–Levenshtein typos against the fetched registry snapshot and saved contacts, showing a warning in **Send**, **Recipient Profile**, and **Send Confirmation** in all 5 languages without making a single extra RPC call.
    - Native `zingolib` validation behind Electron IPC ([`public/znsBridge.js`](public/znsBridge.js)) verifies every `utest1...` address and wallet ownership.
    - Re-checks the binding right before Send confirmation and **blocks sending** if the address changed ([`recheckZnsContacts.ts`](src/components/send/recheckZnsContacts.ts)).
 
@@ -91,6 +93,9 @@ registerName(name: string, address: string): Promise<ClaimDraft>; // { name, add
 createPetition(name: string, text: string): Promise<Petition>;
 signPetition(id: string, name: string): Promise<Signature>;
 getSignatures(id: string): Promise<Array<Signature & { valid: boolean }>>;
+
+// Pure offline anti-spoofing helper exported alongside createZnsKit:
+findLookalikes(target: string, candidates: Iterable<string>, options?: { limit?: number; priority?: Iterable<string> }): LookalikeMatch[];
 ```
 
 ---
@@ -175,9 +180,9 @@ All checks run green on `main`:
 
 | Check | Command | Latest Result |
 |---|---|---|
-| `zns-kit`, bridge, board & offline receipt tests | `npm run test:kit` | **27 / 27 passed** |
-| ZNS UI & integration tests (Jest + RTL) | `npm run test:zns` | **6 / 6 suites · 207 / 207 passed** |
-| Full desktop test suite (incl. `tokens.test.ts`) | `npm run test:desktop` | **179 / 179 suites · 2,187 / 2,187 passed** |
+| `zns-kit`, lookalike, bridge, board & receipt tests | `npm run test:kit` | **32 / 32 passed** |
+| ZNS UI & integration tests (Jest + RTL) | `npm run test:zns` | **7 / 7 suites · 214 / 214 passed** |
+| Full desktop test suite (incl. `tokens.test.ts`) | `npm run test:desktop` | **180 / 180 suites · 2,194 / 2,194 passed** |
 | Offline petition receipt verification | `npm run verify:demo` | **Passed** (2 valid receipts verified) |
 | Electron main-process lint | `npm run lint:main` | **0 errors** |
 | Production bundle build | `npm run script:build` | **Compiled successfully** |

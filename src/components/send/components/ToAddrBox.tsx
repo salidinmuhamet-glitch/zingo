@@ -3,7 +3,7 @@ import styles from "../Send.module.css";
 import { AddressBookEntryClass, AddressKindEnum, ServerChainNameEnum, ToAddrClass } from "../../appstate";
 import Utils from "../../../utils/utils";
 import { ContextApp } from "../../../context/ContextAppState";
-import { isSameZnsAlias, isZnsAlias, extractZnsName } from "../../../utils/zns";
+import { isSameZnsAlias, isZnsAlias, extractZnsName, znsAliasInLabel } from "../../../utils/zns";
 import { shell } from "../../../electronBridge";
 import ContactPicker from "../../common/ContactPicker";
 import ScanQrModal from "../../common/ScanQrModal";
@@ -498,6 +498,12 @@ const ToAddrBox = ({
               ? zcashContacts.find((ab: AddressBookEntryClass) => ab.address === lookup.address)?.label
               : undefined
           }
+          contactAliases={zcashContacts
+            .map(
+              (ab: AddressBookEntryClass) =>
+                ab.znsAlias || (isZnsAlias(ab.address) ? ab.address : "") || znsAliasInLabel(ab.label) || "",
+            )
+            .filter(Boolean)}
           onPick={pickName}
         />
       )}

@@ -30,6 +30,8 @@
     "slow-down": "Hay demasiadas solicitudes. Inténtalo más tarde.",
     "profile-missing": "No se encontró un perfil en Zcash.me. Revisa la dirección de testnet antes de enviar.",
     "profile-mismatch": "El nombre o la dirección de Zcash.me no coincide. Perfil oculto. Verifica el destinatario.",
+    "lookalike-warning": "Se parece mucho a {names}. Comprueba la dirección completa antes de enviar.",
+    "lookalike-contact": "Se parece mucho a tu contacto {names}. Comprueba la dirección completa antes de enviar.",
     "owned": "Registrado en esta cartera",
     "mint-block": "Registro de testnet · bloque {height} · transacción",
     "rename": "Usar como nombre de la cartera",

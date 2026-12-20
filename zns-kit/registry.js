@@ -69,15 +69,24 @@ function createRegistry(fetchFn) {
   }
 
   // Share a single in-flight snapshot across batch recipients. Do not retain
-  // a completed snapshot when the wallet asks to recheck a payment.
+  // a completed snapshot when the wallet asks to recheck a payment. Keep only
+  // the bare names from the latest snapshot for local lookalike warnings.
   let pending;
-  return async (name) => {
+  let lastNames = [];
+  const lookup = async (name) => {
     if (!pending)
-      pending = snapshot().finally(() => {
-        pending = undefined;
-      });
+      pending = snapshot()
+        .then((names) => {
+          lastNames = [...names.keys()];
+          return names;
+        })
+        .finally(() => {
+          pending = undefined;
+        });
     return (await pending).get(name) ?? null;
   };
+  lookup.names = () => lastNames;
+  return lookup;
 }
 
 module.exports = { createRegistry, TREASURY };

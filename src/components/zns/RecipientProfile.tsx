@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import { BadgeCheckIcon, CircleAlertIcon, Link2Icon, SearchIcon } from "lucide-react";
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { BadgeCheckIcon, CircleAlertIcon, Link2Icon, SearchIcon, TriangleAlertIcon } from "lucide-react";
+import { ContextApp } from "../../context/ContextAppState";
+import { isZnsAlias, mergeZnsLookalikes, znsAliasInLabel } from "../../utils/zns";
 import { useI18n } from "../../i18n/i18n";
 import Avatar from "../ui/Avatar";
 import Icon from "../ui/Icon";
@@ -8,8 +10,15 @@ import { StatusPill } from "../ui/Badge";
 import { errorKey, recipientProfile, ProfileResult } from "./client";
 import styles from "./Zns.module.css";
 
-export function Identity({ profile, status, compact }: ProfileResult & { compact?: boolean }) {
+export function Identity({ profile, status, lookalikes, compact }: ProfileResult & { compact?: boolean }) {
   const { t } = useI18n();
+  const { addressBook, info } = useContext(ContextApp);
+  const contactAliases = (addressBook ?? [])
+    .filter((ab) => !info?.chainName || !ab.chain || ab.chain === info.chainName)
+    .map((ab) => ab.znsAlias || (isZnsAlias(ab.address) ? ab.address : "") || znsAliasInLabel(ab.label) || "")
+    .filter(Boolean);
+  const warnings = mergeZnsLookalikes(profile.name, lookalikes, contactAliases);
+  const warningNames = warnings.map((m) => `${m.name}.zcash`).join(", ");
   return (
     <div className={styles.stack}>
       <div className={styles.recipient}>
@@ -24,6 +33,16 @@ export function Identity({ profile, status, compact }: ProfileResult & { compact
           </StatusPill>
         </div>
       </div>
+      {warnings.length > 0 && (
+        <div className={styles.notice} role="alert">
+          <Icon icon={TriangleAlertIcon} size="md" />
+          <span>
+            {t(warnings[0].fromContacts ? "zns.lookalike-contact" : "zns.lookalike-warning", {
+              names: warningNames,
+            })}
+          </span>
+        </div>
+      )}
       <div className={styles.dataBlock}>
         <span className={styles.hint}>{t("zns.address")}</span>
         <bdi className={styles.address}>{profile.address}</bdi>

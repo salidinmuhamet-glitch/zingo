@@ -266,3 +266,18 @@ it("renames the active wallet when 'Use as wallet name' is checked and shows the
     }),
   );
 });
+
+it("shows a local lookalike warning on Recipient Profile when a confusable name exists", async () => {
+  invoke.mockResolvedValueOnce({
+    ok: true,
+    status: "missing",
+    value: { name: "a1matymeetup", address: ua, socials: [], verified: false },
+    lookalikes: [{ name: "almatymeetup", reason: "confusable" }],
+  });
+  render(<ZnsScreen page="profile" />, { contextOverrides: wallet });
+  fireEvent.change(screen.getByLabelText("Zcash name"), { target: { value: "a1matymeetup.zcash" } });
+  fireEvent.click(screen.getByText("Look up profile"));
+  expect(
+    await screen.findByText(/Looks very similar to almatymeetup\.zcash\. Check the full address before sending\./),
+  ).toBeInTheDocument();
+});
