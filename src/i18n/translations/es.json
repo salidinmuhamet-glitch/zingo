@@ -1,5 +1,10 @@
 {
   "zns": {
+    "preview": "Vista previa",
+    "recipient-title": "Buscar por nombre",
+    "new-petition": "Nueva petición",
+    "feed": "Lista de peticiones",
+    "address": "Dirección del destinatario",
     "looking": "Buscando…",
     "no-holder": "Nombre libre. Comprueba la ortografía.",
     "retry": "No se pudo buscar el nombre. Reintenta más tarde.",
@@ -870,6 +875,14 @@
     "quote-in-swap": "Se cotiza en Swap"
   },
   "sidebar": {
+    "nym-ready": "Nym conectado",
+    "nym-connecting": "Conectando a Nym",
+    "nym-retrying": "Reintentando conexión a Nym",
+    "nym-off": "Sin Nym (red abierta)",
+    "nym-lost": "Conexión con Nym perdida",
+    "nym-restart": "Haz clic para reiniciar",
+    "nym-unavailable": "Nym no disponible",
+    "nym-settings": "Ajustes de la mixnet Nym",
     "collapse": "Contraer la barra lateral",
     "expand": "Expandir la barra lateral",
     "main": "Menú principal"
@@ -1079,6 +1092,7 @@
     "restore": "Restaurar billetera"
   },
   "lock": {
+    "title": "Te damos la bienvenida",
     "text": "Autentícate para desbloquear tus billeteras.",
     "failed": "La autenticación se canceló o no se completó. Inténtalo de nuevo.",
     "unlock": "Desbloquear",

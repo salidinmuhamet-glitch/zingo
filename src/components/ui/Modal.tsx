@@ -21,8 +21,8 @@ type OverlayProps = {
   footer?: React.ReactNode;
   /** Escape and a click on the scrim close it; off while an action runs. */
   dismissible?: boolean;
-  /** wide: a form with side-by-side fields, as Add wallet; large: a wizard with art, as the migration. */
-  size?: "regular" | "wide" | "large";
+  /** Two-column dialogs for wallet setup and a single testnet recipient's profile. */
+  size?: "regular" | "wide" | "large" | "setup" | "review";
 };
 
 const Overlay = ({
@@ -39,6 +39,13 @@ const Overlay = ({
 }: OverlayProps & { side: "center" | "right" }) => {
   const { t } = useI18n();
   const titleId = useId();
+  const widths = {
+    regular: "",
+    wide: styles.modalWide,
+    large: styles.modalLarge,
+    setup: styles.split,
+    review: styles.split,
+  };
   return (
     <ReactModal
       isOpen={isOpen}
@@ -49,15 +56,12 @@ const Overlay = ({
       aria={title ? { labelledby: titleId } : undefined}
       contentLabel={title ? undefined : label}
       overlayClassName={{
-        base: `${styles.scrim} ${side === "center" ? styles.center : styles.right}`,
+        base: `${styles.scrim} ${side === "center" ? styles.center : styles.right} ${size === "setup" ? styles.setupScrim : ""}`,
         afterOpen: styles.scrimOpen,
         beforeClose: styles.scrimClosing,
       }}
       className={{
-        base:
-          side === "center"
-            ? `${styles.modal} ${size === "wide" ? styles.modalWide : size === "large" ? styles.modalLarge : ""}`
-            : styles.drawer,
+        base: side === "center" ? `${styles.modal} ${widths[size]}` : styles.drawer,
         afterOpen: styles.panelOpen,
         beforeClose: "",
       }}

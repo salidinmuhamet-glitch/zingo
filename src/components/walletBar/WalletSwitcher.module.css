@@ -10,7 +10,7 @@
   padding: var(--space-8);
   border: 1px solid var(--bottom-sheet-border);
   border-radius: var(--radius-md);
-  background: var(--bg-canvas);
+  background: var(--bg-muted-subtle);
   color: var(--fg-default);
   font-family: var(--font-sans);
   text-align: left;
@@ -21,6 +21,12 @@
 .head:hover,
 .head[aria-expanded="true"] {
   border-color: var(--border-focus);
+}
+
+@media (max-height: 570px) {
+  .head {
+    padding-block: var(--space-4);
+  }
 }
 
 .compact {
@@ -39,9 +45,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-  font-weight: var(--weight-semibold);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-bold);
 }
 
 .sub {

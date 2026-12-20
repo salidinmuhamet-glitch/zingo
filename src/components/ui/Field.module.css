@@ -1,7 +1,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 6px;
   min-width: 0;
 }
 
@@ -10,10 +10,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: var(--weight-semibold);
-  color: var(--fg-muted);
+  color: var(--fg-default);
 }
 
 .control {
@@ -23,10 +24,11 @@
 }
 
 .input {
+  min-width: 0;
   width: 100%;
   height: var(--control-height);
   padding: 0 var(--space-12);
-  border: 1px solid var(--bottom-sheet-border);
+  border: 1px solid var(--border-focus);
   border-radius: var(--radius-md);
   background: var(--bg-canvas);
   color: var(--fg-default);
@@ -35,7 +37,9 @@
   line-height: var(--leading-body);
   font-weight: var(--weight-semibold);
   outline: none;
-  transition: border-color var(--duration-instant) var(--ease-emphasized);
+  transition:
+    border-color var(--duration-instant) var(--ease-emphasized),
+    box-shadow var(--duration-instant) var(--ease-emphasized);
 }
 
 .input::placeholder {
@@ -43,8 +47,15 @@
   font-weight: var(--weight-regular);
 }
 
-.input:focus {
-  border-color: var(--border-focus);
+.input:hover:not(:disabled, :focus, .invalid, .valid),
+.searchInput:hover:not(:disabled, :focus) {
+  border-color: var(--border-muted);
+}
+
+.input:focus,
+.searchInput:focus {
+  border-color: var(--border-accent);
+  box-shadow: 0 0 0 3px var(--bg-accent-subtle);
 }
 
 .input:disabled {
@@ -59,6 +70,10 @@
 .invalid,
 .invalid:focus {
   border-color: var(--border-danger);
+}
+
+.invalid:focus {
+  box-shadow: 0 0 0 3px var(--bg-danger-subtle);
 }
 
 .mono {
@@ -101,7 +116,8 @@ select.input {
 
 .help {
   font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  line-height: var(--leading-sm);
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
 }
 
@@ -264,8 +280,4 @@ select.input {
 
 .searchInput::placeholder {
   color: var(--fg-muted);
-}
-
-.searchInput:focus {
-  border-color: var(--border-focus);
 }

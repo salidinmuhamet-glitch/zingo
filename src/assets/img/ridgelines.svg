@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 168" fill="none" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="mint" x1="0" x2="1">
+      <stop stop-color="#89E6BB" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#89E6BB" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#89E6BB" stop-opacity=".07"/>
+    </linearGradient>
+    <path id="crest" d="M-10 123Q77 64 151 86T283 65C332 26 346 60 405 31S469 4 515 20Q591 46 699-20" />
+    <path id="slope" d="M4 116C130 113 176 47 269 70S363 108 423 85C495 55 532 3 598 38Q666 74 708 52" />
+    <g id="summit">
+      <use href="#crest" />
+      <use href="#crest" y="5"/>
+      <use href="#crest" y="10"/>
+      <use href="#crest" y="15"/>
+      <use href="#crest" y="20"/>
+    </g>
+    <g id="valley">
+      <use href="#slope" />
+      <use href="#slope" y="6"/>
+      <use href="#slope" y="12"/>
+      <use href="#slope" y="18"/>
+      <use href="#slope" y="24"/>
+    </g>
+  </defs>
+  <g stroke="url(#mint)" stroke-width="1">
+    <use href="#summit" y="10"/>
+    <use href="#summit" y="35" opacity=".72"/>
+    <use href="#summit" y="60" opacity=".5"/>
+    <use href="#summit" y="85" opacity=".32"/>
+    <use href="#valley" y="13" />
+    <use href="#valley" y="43"/>
+    <use href="#valley" y="73"/>
+    <use href="#valley" y="103"/>
+  </g>
+</svg>

@@ -1,5 +1,10 @@
 {
   "zns": {
+    "preview": "Preview",
+    "recipient-title": "Search by name",
+    "new-petition": "New petition",
+    "feed": "Petition list",
+    "address": "Recipient address",
     "looking": "Looking it up…",
     "no-holder": "No one has this name yet. Check the spelling.",
     "retry": "Could not look the name up right now. Try again in a moment.",
@@ -870,6 +875,14 @@
     "quote-in-swap": "Quoted in Swap"
   },
   "sidebar": {
+    "nym-ready": "Mixnet ready",
+    "nym-connecting": "Mixnet connecting",
+    "nym-retrying": "Mixnet unreachable, retrying",
+    "nym-off": "Mixnet off (clearnet)",
+    "nym-lost": "Mixnet died",
+    "nym-restart": "Click to restart",
+    "nym-unavailable": "Mixnet unavailable",
+    "nym-settings": "Nym mixnet settings",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "main": "Main menu"
@@ -1079,6 +1092,7 @@
     "restore": "Restore wallet"
   },
   "lock": {
+    "title": "Welcome back",
     "text": "Authenticate to unlock your wallets.",
     "failed": "Authentication was cancelled or did not succeed. Try again.",
     "unlock": "Unlock",

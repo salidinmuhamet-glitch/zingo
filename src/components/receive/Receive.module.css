@@ -16,6 +16,10 @@
   padding: var(--space-12);
 }
 
+.listCard [role="group"] button {
+  padding-inline: 6px;
+}
+
 .count {
   margin-left: var(--space-4);
   font-weight: var(--weight-regular);

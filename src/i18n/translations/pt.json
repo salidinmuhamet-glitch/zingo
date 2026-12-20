@@ -1,5 +1,10 @@
 {
   "zns": {
+    "preview": "Prévia",
+    "recipient-title": "Buscar pelo nome",
+    "new-petition": "Nova petição",
+    "feed": "Lista de petições",
+    "address": "Endereço do destinatário",
     "looking": "Buscando…",
     "no-holder": "Nome disponível. Confira a digitação.",
     "retry": "Não foi possível consultar o nome. Tente de novo.",
@@ -870,6 +875,14 @@
     "quote-in-swap": "Cotado no Swap"
   },
   "sidebar": {
+    "nym-ready": "Nym conectado",
+    "nym-connecting": "Conectando ao Nym",
+    "nym-retrying": "Nym indisponível, tentando",
+    "nym-off": "Sem Nym (rede aberta)",
+    "nym-lost": "Conexão com o Nym perdida",
+    "nym-restart": "Clique para reiniciar",
+    "nym-unavailable": "Nym indisponível",
+    "nym-settings": "Configurações da mixnet Nym",
     "collapse": "Recolher a barra lateral",
     "expand": "Expandir a barra lateral",
     "main": "Menu principal"
@@ -1079,6 +1092,7 @@
     "restore": "Restaurar carteira"
   },
   "lock": {
+    "title": "Boas-vindas de volta",
     "text": "Autentique-se para desbloquear suas carteiras.",
     "failed": "A autenticação foi cancelada ou não foi concluída. Tente novamente.",
     "unlock": "Desbloquear",

@@ -1,8 +1,71 @@
+.walletIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--fg-accent);
+  background: var(--bg-accent-subtle);
+  border-radius: var(--radius-md);
+}
+
+.kinds button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  gap: var(--space-8);
+  font-size: var(--text-body);
+}
+
+div.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: var(--space-24);
+  margin-top: var(--space-20);
+}
+
+.walletDetails,
+.connection {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-16);
+}
+
+.connection {
+  border-inline-start: 1px solid var(--border-subtle);
+  padding-inline-start: var(--space-24);
+}
+
+.columns [role="group"] {
+  display: flex;
+}
+
+.columns [role="group"] button {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: var(--space-4) var(--space-8);
+}
+
+.seedInfo {
+  display: flex;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  margin-top: var(--space-8);
+  background: var(--bg-muted-subtle);
+  border-radius: var(--radius-md);
+}
+
+.seedInfo svg {
+  margin-top: 2px;
+  color: var(--fg-accent);
+}
+
 /* A labelled control that is not a text field: tabs, the server choice. */
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 6px;
   min-width: 0;
 }
 
@@ -14,13 +77,14 @@
 }
 
 .groupLabel {
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   font-weight: var(--weight-semibold);
-  color: var(--fg-muted);
+  color: var(--fg-default);
 }
 
 .aside {
+  text-align: end;
   font-size: var(--text-2xs);
   font-weight: var(--weight-regular);
   color: var(--fg-muted);
@@ -28,7 +92,8 @@
 
 .help {
   font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  line-height: var(--leading-sm);
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
 }
 
@@ -42,6 +107,14 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-12);
   align-items: start;
+}
+
+.pair:has([role="group"] button:nth-child(2)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pair:has([role="group"] button:only-child) {
+  grid-template-columns: minmax(108px, 1fr) minmax(0, 2fr);
 }
 
 .serverList {
@@ -58,7 +131,8 @@
   justify-content: space-between;
   gap: var(--space-8);
   width: 100%;
-  padding: 7px 10px;
+  padding: var(--space-8) var(--space-12);
+  min-height: 40px;
   border: 1px solid var(--bottom-sheet-border);
   border-radius: var(--radius-sm);
   background: var(--bg-canvas);
@@ -80,7 +154,7 @@
 }
 
 .serverOn {
-  border-color: var(--border-accent);
+  border-color: var(--border-accent-disabled);
   background: var(--bg-accent-subtle);
   color: var(--fg-accent);
 }
@@ -88,6 +162,7 @@
 .serverUri {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-8);
   min-width: 0;
   overflow-wrap: anywhere;
@@ -125,4 +200,32 @@
 
 .error {
   text-align: left;
+}
+
+@media (max-width: 880px) {
+  div.columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+
+  .connection {
+    border: none;
+    padding-inline-start: 0;
+  }
+
+  .kinds [role="group"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 600px) {
+  div.columns {
+    margin-top: var(--space-12);
+  }
+
+  .walletDetails,
+  .connection {
+    gap: var(--space-12);
+  }
 }

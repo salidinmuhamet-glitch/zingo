@@ -1,4 +1,6 @@
 import React, { useCallback, useContext, useMemo, useState } from "react";
+import { ArrowLeftRightIcon } from "lucide-react";
+import Icon from "../../ui/Icon";
 import { ContextApp } from "../../../context/ContextAppState";
 import { useSwapRecords } from "../../../context/ContextSwapService";
 import type { SwapAssetType } from "../../../swap/types/SwapAssetType";
@@ -131,7 +133,12 @@ const RecentTransfers = ({ navigateToHistory, resumeSwapDeposit }: RecentTransfe
       </div>
 
       {transfers.length === 0 ? (
-        <div className={styles.emptyRow}>{t("dashboard.no-transactions")}</div>
+        <div className={styles.emptyRow}>
+          <span className={styles.emptyMark}>
+            <Icon icon={ArrowLeftRightIcon} size="token-lg" />
+          </span>
+          {t("dashboard.no-transactions")}
+        </div>
       ) : (
         <div className={tableStyles.tableWrap}>
           <table className={tableStyles.table}>

@@ -124,6 +124,18 @@ it("a changed query discards an older response", async () => {
   await waitFor(() => expect(screen.queryByText("Use in Send")).not.toBeInTheDocument());
 });
 
+it("previews the canonical name locally and never presents the preview as registration", () => {
+  render(<ZnsScreen page="my-name" />, { contextOverrides: wallet });
+  const field = screen.getByLabelText("Zcash name");
+  fireEvent.change(field, { target: { value: "Juniper.ZEC" } });
+  expect(screen.getByText("Preview")).toBeVisible();
+  expect(screen.getByText("juniper.zcash")).toBeVisible();
+  expect(screen.queryByText("Registered to this wallet")).not.toBeInTheDocument();
+  fireEvent.change(field, { target: { value: "" } });
+  expect(screen.queryByText("juniper.zcash")).not.toBeInTheDocument();
+  expect(invoke).not.toHaveBeenCalled();
+});
+
 it("a claim needs a positive testnet quote and is only staged for review", async () => {
   const setSendTo = jest.fn();
   const memo = "ZNS:claim:1y:alice:" + ua;

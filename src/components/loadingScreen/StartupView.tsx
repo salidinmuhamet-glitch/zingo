@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleAlertIcon, CheckIcon, CopyIcon, PlusIcon } from "lucide-react";
+import { CircleAlertIcon, CheckIcon, CopyIcon, HistoryIcon, WalletIcon } from "lucide-react";
 import { WalletType } from "../appstate";
 import { useI18n } from "../../i18n/i18n";
 import routes from "../../constants/routes.json";
@@ -58,16 +58,13 @@ const StartupView = (props: StartupViewProps) => {
     const add = (type: "new" | "seed") => navigate(routes.ADDNEWWALLET, { state: { mode: "addnew", type } });
     return (
       <FullScreen>
-        <span className={styles.brand} aria-hidden="true">
-          Z
-        </span>
-        <h1 className={styles.title}>{t("startup.empty-title")}</h1>
+        <h2 className={styles.title}>{t("startup.empty-title")}</h2>
         <p className={styles.text}>{t("startup.empty-text")}</p>
         <div className={styles.actions}>
-          <Button variant="primary" icon={PlusIcon} onClick={() => add("new")}>
+          <Button variant="primary" icon={WalletIcon} onClick={() => add("new")}>
             {t("startup.create")}
           </Button>
-          <Button variant="secondary" onClick={() => add("seed")}>
+          <Button variant="secondary" icon={HistoryIcon} onClick={() => add("seed")}>
             {t("startup.restore")}
           </Button>
         </div>
@@ -84,7 +81,7 @@ const StartupView = (props: StartupViewProps) => {
             <Icon icon={CircleAlertIcon} size="md" />
           </span>
           <div>
-            <h1 className={styles.fatalTitle}>{t("startup.fatal-title")}</h1>
+            <h2 className={styles.fatalTitle}>{t("startup.fatal-title")}</h2>
             <p className={styles.muted}>{t("startup.fatal-text")}</p>
           </div>
         </div>
@@ -115,14 +112,11 @@ const StartupView = (props: StartupViewProps) => {
 
   return (
     <FullScreen>
-      <div>
-        <h1 className={styles.title}>{t("startup.title")}</h1>
-        <div className={styles.version}>v{APP_VERSION}</div>
-      </div>
+      <h2 className={styles.loadingTitle}>{t("startup.title")}</h2>
       <div className={styles.wallet}>
         {wallet && (
           <div className={styles.walletHead}>
-            <Avatar tone={2} name={wallet.alias} />
+            <Avatar tone="neutral" name={wallet.alias} />
             <div>
               <div className={styles.walletName}>{wallet.alias}</div>
               <div className={styles.muted}>

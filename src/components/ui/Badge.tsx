@@ -14,7 +14,7 @@ const toneClass: Record<Tone, string> = {
   viewOnly: styles.toneViewOnly,
   transparent: styles.toneTransparent,
   contact: styles.category2,
-  zns: styles.category5,
+  zns: styles.toneZns,
 };
 
 type BadgeProps = {

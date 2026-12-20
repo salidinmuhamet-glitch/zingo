@@ -28,15 +28,60 @@
   color: var(--fg-muted);
 }
 
-/* Keep a single testnet card in the dialog's own scroll area. The compact
-   batch limit clips the missing-profile warning and hides social links. */
+/* Keep a single testnet profile beside the totals, outside the batch list's scroll area. */
+.profileReview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: var(--space-12) var(--space-24);
+  align-content: start;
+  align-items: start;
+}
+
+.profileReview .infoNote {
+  margin-top: 0;
+}
+
+.profileReview dl {
+  width: 100%;
+}
+
 .singleProfile {
+  grid-column: 1;
+  grid-row: 1 / span 3;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.singleProfile .recipient {
+  padding: var(--space-12);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.singleProfile .recipientName {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  margin-bottom: var(--space-4);
+}
+
 .profileHero {
-  text-align: center;
+  grid-column: 2;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-md);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .profileReview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .singleProfile,
+  .profileHero {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
 /* Four recipients show, then the list scrolls. */

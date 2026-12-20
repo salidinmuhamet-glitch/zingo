@@ -3,50 +3,49 @@
  * when to use each one, and its front matter mirrors this file
  * (src/theme/tokens.test.ts fails when the two disagree).
  *
- * The colours mirror zingo-mobile's app/theme/tokens.ts, the shared
- * source: change them there first. Mobile-only roles (tab bar, sheet
- * handle, tour, release gradient) are left out.
+ * The desktop ZNS fork uses the mobile role names with its own surface,
+ * contrast and accent values. See the desktop exceptions in DESIGN.md.
  */
 :root {
   /* Surfaces */
-  --bg-canvas: #060B12;
-  --bg-surface: #031124;
-  --bg-chrome: #031124;
-  --bottom-sheet-border: #05234C;
-  --border-focus: #0B3A75;
-  --border-subtle: #FFFFFF0F;
-  --bg-scrim: #02060C9E;
+  --bg-canvas: #0B1014;
+  --bg-surface: #141C21;
+  --bg-chrome: #10171C;
+  --bottom-sheet-border: #28353C;
+  --border-focus: #41575F;
+  --border-subtle: #E4F5FF14;
+  --bg-scrim: #030A0FD6;
 
   /* Text and neutrals */
-  --fg-default: #D3E2F8;
-  --fg-muted: #8DA0B8;
-  --fg-option-icon: #B1BBC5;
-  --border-muted: #4A6487;
-  --bg-muted: #8DA0B8;
-  --bg-muted-subtle: #8DA0B81F;
+  --fg-default: #F0F6F5;
+  --fg-muted: #A1B2B9;
+  --fg-option-icon: #BDCFD5;
+  --border-muted: #59717C;
+  --bg-muted: #A1B2B9;
+  --bg-muted-subtle: #A1B2B91A;
 
   /* Accent (the one green) */
-  --fg-accent: #149D05;
-  --border-accent: #149D05;
-  --bg-accent: #149D05;
-  --bg-accent-subtle: #149D051F;
-  --fg-on-accent: #060B12;
-  --fg-accent-disabled: #16700B;
-  --border-accent-disabled: #0D540C;
-  --bg-accent-disabled: #0D540C;
+  --fg-accent: #89E6BB;
+  --border-accent: #75D3A9;
+  --bg-accent: #86E5B9;
+  --bg-accent-subtle: #70DDA51C;
+  --fg-on-accent: #0A211B;
+  --fg-accent-disabled: #80AA9A;
+  --border-accent-disabled: #2D5046;
+  --bg-accent-disabled: #234238;
 
   /* Status */
-  --fg-syncing: #EBFF5A;
-  --border-syncing: #EBFF5A;
-  --fg-scan-pending: #5DBB4C;
-  --fg-warning: #F99D00;
-  --border-warning: #65491C;
-  --bg-warning: #1E1A10;
-  --bg-warning-subtle: #F99D001F;
-  --fg-danger: #E5484D;
-  --border-danger: #E5484D;
-  --bg-danger: #E5484D;
-  --bg-danger-subtle: #E5484D1F;
+  --fg-syncing: #B9DFA3;
+  --border-syncing: #B9DFA3;
+  --fg-scan-pending: #99CA86;
+  --fg-warning: #F5BE74;
+  --border-warning: #624B2F;
+  --bg-warning: #292319;
+  --bg-warning-subtle: #F5BE741A;
+  --fg-danger: #FF9297;
+  --border-danger: #EA747D;
+  --bg-danger: #FF9297;
+  --bg-danger-subtle: #FF92971A;
 
   /* Special roles */
   --fg-view-only: #8FB4E6;
@@ -59,7 +58,7 @@
 
   /* Switch */
   --bg-switch-off: #7E7E7E;
-  --bg-switch-on-deep: #0A4004;
+  --bg-switch-on-deep: #177456;
   --fg-switch-thumb: #FFFFFF;
 
   /* Price moves */
@@ -97,8 +96,8 @@
   --fg-category-5: #B79CF2;
   --bg-category-5: #B79CF21F;
 
-  /* Fonts: the system's own UI and monospace faces */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  /* Offline Manrope subsets and system monospace for wallet data */
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
 
   /* Type scale: nine sizes, each with its line height */
@@ -121,6 +120,7 @@
   --text-hero: 36px;
   --leading-hero: 40px;
   --weight-regular: 400;
+  --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
 
@@ -136,13 +136,13 @@
 
   /* Radii: mobile's scale plus lg for desktop cards and modals */
   --radius-xs: 4px;
-  --radius-sm: 8px;
+  --radius-sm: 10px;
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
   /* Desktop sizes */
-  --control-height: 38px;
+  --control-height: 42px;
   --control-height-sm: 32px;
   --content-max: 1120px;
   --sidebar-width: 260px;
@@ -166,8 +166,9 @@
   --insight-donut-width: 340px;
   --tooltip-width: 280px;
   --full-screen-card-width: 440px;
-  --full-screen-wide-width: 460px;
-  --modal-wide-width: 520px;
+  --full-screen-wide-width: 504px;
+  --modal-wide-width: 580px;
+  --modal-setup-width: 920px;
   --server-list-height: 140px;
   --server-modal-list-height: 260px;
   --contact-picker-height: 320px;
@@ -187,7 +188,7 @@
   --avatar-medium-size: 36px;
   --insight-bar-height: 5px;
   --progress-height: 6px;
-  --shadow-overlay: 0 24px 64px #000000B3;
+  --shadow-overlay: 0 24px 72px #03080C80;
 
   /* Motion: mobile's durations and curves, plus the desktop-only ones */
   --duration-instant: 120ms;
@@ -203,7 +204,7 @@
   --ease-linear: linear;
 
   /* Keyboard focus */
-  --focus-ring: #8FB4E6;
+  --focus-ring: #89E6BB;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 }

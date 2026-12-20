@@ -2,49 +2,47 @@
 version: alpha
 name: Zingo PC
 description: >-
-  The design system of Zingo PC, the Zcash desktop wallet. It shares
-  zingo-mobile's colours and roles and adds what a desktop window needs:
-  a denser type scale, wider spacing steps, keyboard focus and hover.
+  The visual system for Zingo PC with Zcash Names. It uses mobile's role
+  names with a graphite palette, mint accents, local fonts and keyboard focus.
 # Values mirror src/theme/tokens.css; src/theme/tokens.test.ts fails when
-# the two disagree. Colours come from zingo-mobile's app/theme/tokens.ts:
-# change them there first, then here and in tokens.css in the same commit.
+# the two disagree. The desktop exceptions below describe the fork palette.
 colors:
   # Surfaces
-  bgCanvas: "#060B12"
-  bgSurface: "#031124"
-  bgChrome: "#031124"
-  bottomSheetBorder: "#05234C"
-  borderFocus: "#0B3A75"
-  borderSubtle: "#FFFFFF0F"
-  bgScrim: "#02060C9E"
+  bgCanvas: "#0B1014"
+  bgSurface: "#141C21"
+  bgChrome: "#10171C"
+  bottomSheetBorder: "#28353C"
+  borderFocus: "#41575F"
+  borderSubtle: "#E4F5FF14"
+  bgScrim: "#030A0FD6"
   # Text and neutrals
-  fgDefault: "#D3E2F8"
-  fgMuted: "#8DA0B8"
-  fgOptionIcon: "#B1BBC5"
-  borderMuted: "#4A6487"
-  bgMuted: "#8DA0B8"
-  bgMutedSubtle: "#8DA0B81F"
+  fgDefault: "#F0F6F5"
+  fgMuted: "#A1B2B9"
+  fgOptionIcon: "#BDCFD5"
+  borderMuted: "#59717C"
+  bgMuted: "#A1B2B9"
+  bgMutedSubtle: "#A1B2B91A"
   # Accent (the one green)
-  fgAccent: "#149D05"
-  borderAccent: "#149D05"
-  bgAccent: "#149D05"
-  bgAccentSubtle: "#149D051F"
-  fgOnAccent: "#060B12"
-  fgAccentDisabled: "#16700B"
-  borderAccentDisabled: "#0D540C"
-  bgAccentDisabled: "#0D540C"
+  fgAccent: "#89E6BB"
+  borderAccent: "#75D3A9"
+  bgAccent: "#86E5B9"
+  bgAccentSubtle: "#70DDA51C"
+  fgOnAccent: "#0A211B"
+  fgAccentDisabled: "#80AA9A"
+  borderAccentDisabled: "#2D5046"
+  bgAccentDisabled: "#234238"
   # Status
-  fgSyncing: "#EBFF5A"
-  borderSyncing: "#EBFF5A"
-  fgScanPending: "#5DBB4C"
-  fgWarning: "#F99D00"
-  borderWarning: "#65491C"
-  bgWarning: "#1E1A10"
-  bgWarningSubtle: "#F99D001F"
-  fgDanger: "#E5484D"
-  borderDanger: "#E5484D"
-  bgDanger: "#E5484D"
-  bgDangerSubtle: "#E5484D1F"
+  fgSyncing: "#B9DFA3"
+  borderSyncing: "#B9DFA3"
+  fgScanPending: "#99CA86"
+  fgWarning: "#F5BE74"
+  borderWarning: "#624B2F"
+  bgWarning: "#292319"
+  bgWarningSubtle: "#F5BE741A"
+  fgDanger: "#FF9297"
+  borderDanger: "#EA747D"
+  bgDanger: "#FF9297"
+  bgDangerSubtle: "#FF92971A"
   # Special roles
   fgViewOnly: "#8FB4E6"
   bgViewOnlySubtle: "#8FB4E61F"
@@ -55,7 +53,7 @@ colors:
   bgSwitchNymDeep: "#049959"
   # Switch
   bgSwitchOff: "#7E7E7E"
-  bgSwitchOnDeep: "#0A4004"
+  bgSwitchOnDeep: "#177456"
   fgSwitchThumb: "#FFFFFF"
   # Price moves
   fgPriceUp: "#3CC52A"
@@ -89,7 +87,7 @@ colors:
   fgCategory5: "#B79CF2"
   bgCategory5: "#B79CF21F"
 fonts:
-  sans: "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, system-ui, sans-serif"
+  sans: "\"Manrope\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, system-ui, sans-serif"
   mono: "\"SF Mono\", ui-monospace, Menlo, Consolas, monospace"
 typography:
   2xs: { fontSize: "11px", lineHeight: "16px" }
@@ -103,6 +101,7 @@ typography:
   hero: { fontSize: "36px", lineHeight: "40px" }
 weights:
   regular: "400"
+  medium: "500"
   semibold: "600"
   bold: "700"
 spacing:
@@ -116,12 +115,12 @@ spacing:
   48: "48px"
 rounded:
   xs: "4px"
-  sm: "8px"
+  sm: "10px"
   md: "12px"
-  lg: "16px"
+  lg: "18px"
   pill: "999px"
 sizes:
-  controlHeight: "38px"
+  controlHeight: "42px"
   controlHeightSm: "32px"
   contentMax: "1120px"
   sidebarWidth: "260px"
@@ -144,8 +143,9 @@ sizes:
   settingsNavWidth: "210px"
   insightDonutWidth: "340px"
   fullScreenCardWidth: "440px"
-  fullScreenWideWidth: "460px"
-  modalWideWidth: "520px"
+  fullScreenWideWidth: "504px"
+  modalWideWidth: "580px"
+  modalSetupWidth: "920px"
   serverListHeight: "140px"
   serverModalListHeight: "260px"
   contactPickerHeight: "320px"
@@ -166,7 +166,7 @@ sizes:
   insightBarHeight: "5px"
   tooltipWidth: "280px"
   progressHeight: "6px"
-  shadowOverlay: "0 24px 64px #000000B3"
+  shadowOverlay: "0 24px 72px #03080C80"
 motion:
   durationInstant: "120ms"
   durationFast: "140ms"
@@ -180,17 +180,16 @@ motion:
   easeIn: "cubic-bezier(0.4, 0, 1, 1)"
   easeLinear: "linear"
 focus:
-  ring: "#8FB4E6"
+  ring: "#89E6BB"
   ringWidth: "2px"
   ringOffset: "2px"
 ---
 
 ## Overview
 
-Zingo PC is dark and calm: deep blue surfaces, one green accent, and colour
-used for meaning, never for decoration. It is the same system as
-zingo-mobile, sized for a desktop window (default 1350 × 700, minimum
-1150 × 600) and driven by mouse and keyboard.
+The desktop fork uses dark graphite surfaces with mint for selection,
+primary actions and success. The window defaults to 1350 × 700 and
+supports a minimum of 1150 × 600. Use a mouse or keyboard.
 
 The redesign changes how the app looks, not what it does. Every feature of
 a screen stays when the screen is redesigned.
@@ -202,8 +201,7 @@ change, as zingo-adrs record 0023 sets for zingo-mobile.
 
 1. A prototype gives the layout, the content and the flow. Each of its
    values maps to the nearest token, type size or component.
-2. A token keeps its value unless the designer changes it. Colours change
-   in zingo-mobile first, since both apps share them.
+2. Use mobile's semantic roles with the local desktop palette.
 3. A value or a variant the system lacks goes into `tokens.css`, or into the
    shared component as a variant, before a screen uses it. This file changes
    in the same commit.
@@ -215,7 +213,7 @@ change, as zingo-adrs record 0023 sets for zingo-mobile.
 Names are mobile's roles in kebab case: `bgCanvas` is `--bg-canvas`.
 
 - **Surfaces.** `bg-canvas` is the window; `bg-surface` holds cards, panels
-  and modals; `bottom-sheet-border` is the edge of a card or field at rest;
+  and modals; `bottom-sheet-border` is the edge of a card;
   `border-subtle` is the hairline between rows inside a card; `bg-scrim`
   dims the window behind a modal.
 - **Text.** `fg-default` for text people read, `fg-muted` for labels,
@@ -236,7 +234,7 @@ Names are mobile's roles in kebab case: `bgCanvas` is `--bg-canvas`.
 
 ## Typography
 
-The system's own faces: `--font-sans` for text and `--font-mono` for
+Use local Manrope (`--font-sans`) for text and system monospace (`--font-mono`) for
 addresses, transaction ids and keys. Every figure uses
 `font-variant-numeric: tabular-nums`.
 
@@ -247,14 +245,14 @@ Nine sizes, each with its line height (`--text-*`, `--leading-*`):
 | `hero` | 36 | The total balance |
 | `2xl` | 28 | The amount in a modal's hero |
 | `xl` | 22 | A view's title |
-| `lg` | 18 | A section heading, the lock screen |
+| `lg` | 18 | A section heading |
 | `md` | 16 | A card's title, a progress title |
 | `body` | 14 | Body text and buttons: the default |
 | `sm` | 13 | Row titles and inputs |
 | `xs` | 12 | Captions, metadata, tables |
 | `2xs` | 11 | Tags, badges, monospace ids |
 
-Weights are 400, 600 and 700 only.
+Use 400 for text, 500 for navigation, 600 for labels and 700 for headings.
 
 ## Layout
 
@@ -265,12 +263,11 @@ Weights are 400, 600 and 700 only.
   and content stops at `--content-max`.
 - Controls (buttons, fields, selects) are `--control-height` tall; small
   buttons and icon buttons are `--control-height-sm`.
-- Buttons and fields take their natural width; they never stretch to fill
-  a row.
+- Entry and name search actions span their field. Toolbar buttons fit their text.
 
 ### App frame
 
-The sidebar (`--sidebar-width`, `--bg-surface`) holds, top to bottom: the
+The sidebar (`--sidebar-width`, `--bg-chrome`) holds, top to bottom: the
 brand and the fold button, the wallet switcher, the screen links, and the
 status block (server, Nym). The switcher's wallet list floats `--wallet-panel-width`
 wide over the sidebar's edge and the screen beside it. Folded it is `--sidebar-rail-width` and
@@ -285,11 +282,11 @@ the screen scrolls.
 ## Shapes
 
 - `--radius-xs` (4): checkboxes.
-- `--radius-sm` (8): tags, icon tiles, small fields, menu items.
-- `--radius-md` (12): fields, rows, banners, inner cards.
-- `--radius-lg` (16): cards and modals. Desktop only; mobile's sheets use
+- `--radius-sm` (10): tags, icon tiles, small fields, menu items.
+- `--radius-md` (12) rounds buttons, fields, rows, banners and inner cards.
+- `--radius-lg` (18): cards and modals. Desktop only; mobile's sheets use
   their own 28.
-- `--radius-pill`: buttons, chips, avatars, toggles.
+- `--radius-pill` rounds chips, avatars and toggles.
 
 ## Icons
 
@@ -327,10 +324,8 @@ an optional aside on its right, such as a link or a count), the control,
 and a help line below. The control sits on `bg-canvas` with a
 `radius-md` edge, `--control-height` tall.
 
-- The edge is `bottom-sheet-border` at rest and `border-focus` in focus,
-  `border-accent` when the content is valid and `border-danger` when it is
-  not. The help line takes the same tone, and `warning` colours only the
-  help line.
+- The field edge uses `border-focus` at rest. Focus adds a mint border and
+  a subtle outer ring. Invalid fields use the danger border and ring.
 - `mono` sets addresses, keys and ids in `--font-mono`.
 - `trailing` puts up to three `IconButton`s inside the field, on its right
   (paste, scan, contacts).
@@ -349,7 +344,7 @@ session's Nym switch only.
 - `Badge` (square corners) says what a thing is: Fully shielded, Contact,
   ZNS. `StatusPill` (round) says a state that changes: Confirmed, Pending,
   Failed. Both take a tone: accent, warning, danger, muted, nym, viewOnly,
-  transparent, contact (category 2) or zns (category 5).
+  transparent, contact (category 2) or zns (mint with a thin border).
 - `AlertBanner` is a notice inside a view. `warning` sits on `bg-warning`,
   `danger` on `bg-danger-subtle` and is announced as an alert, `info` on
   `bg-muted-subtle`.
@@ -383,7 +378,7 @@ session's Nym switch only.
 
 ### Inventory
 
-Every component lives in `src/components/ui`: Icon, Button, IconButton,
+Shared components in `src/components/ui` include BrandMark, FullScreen, Icon, Button, IconButton,
 TextField, TextArea, Select, Checkbox, Radio, Switch, Card, Inset, ListRow,
 Badge, StatusPill, AlertBanner, EmptyState, Skeleton, Avatar, Chip, Screen, Segmented,
 DetailList, DetailRow, Modal,
@@ -432,7 +427,19 @@ else English; `useI18n()` from `src/i18n/i18n.tsx` gives `t`, `language` and
 
 ## Exceptions
 
-None yet.
+This desktop fork keeps the mobile status roles, network branding and QR
+colours. The other surfaces and text use the local palette above.
+
+- Entry pairs a left-aligned action column with an illustrated valley.
+  The art drops away below 821 px. Keep titles between 30 and 42 px.
+- Wallet setup and the single ZNS recipient review use a two-column dialog
+  with a scrollable body. Its header and footer remain accessible.
+- The name preview uses local text only. A lookup result replaces the art.
+  Show the complete address and public memo, wrapping long identifiers.
+  Use the lighthouse for recipient search and the valley for registration.
+- Petitions place the editor beside the list, with ownership verification
+  next to the name field. At narrow widths the list follows the form.
+- Local fonts and illustrations require no renderer requests to other hosts.
 
 ## Known gaps
 
@@ -440,7 +447,7 @@ The app frame, the Dashboard, Send, Receive, History, Swap (form, review, deposi
 in a column `--summary-width` wide beside the recipients; Receive's address list in one
 `--address-list-width` wide, at most `--address-list-height` tall, beside the open address,
 whose QR takes `--qr-column-width`; Swap's routes in one `--routes-width` wide beside the
-swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut card in one `--insight-donut-width` wide beside the recipients, under the activity chart, each recipient's share a bar `--insight-bar-height` tall; the start and lock screens' card is `--full-screen-card-width` wide, `--full-screen-wide-width` for a fatal error; Add wallet is a `--modal-wide-width` modal whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
+swap; the Address Book's form in one `--contact-form-width` wide beside the list; Settings' tabs in a column `--settings-nav-width` wide beside the open tab; Insight's donut card in one `--insight-donut-width` wide beside the recipients, under the activity chart, each recipient's share a bar `--insight-bar-height` tall; the entry column uses `--full-screen-card-width`, `--full-screen-wide-width` for a fatal error; Add wallet is a `--modal-setup-width` modal whose server list scrolls past `--server-list-height`; the Server panel's list scrolls past `--server-modal-list-height`; the contact picker's contacts past `--contact-picker-height`; the QR scanner's camera preview is at most `--scan-preview-height` tall; the Nym technical details scroll past `--mixnet-details-height`; Sync all's wallet list scrolls past `--sync-all-list-height`; the migration is a `--modal-large-width` modal whose pools are `--migration-pool-size` tiles, its phase art `--migration-note-size` notes in rows `--migration-phase-height` tall, its state marks `--migration-state-size` (`--migration-done-size` when done), and its batch list scrolls past `--migration-list-height`; the seed backup lists its facts beside `--seed-tile-size` tiles, takes each word in a `--seed-slot-field-height` field and ends on a `--seed-done-size` mark. Strings shared with screens not
 yet redesigned stay in English until those land: the swap status
 (`swapRowLabel`), the slippage descriptions, the hash and tracker labels, the fee types, the shield reason,
 the send route (`describeSendRoute`) and what `src/swap` writes itself (quote errors,
@@ -453,5 +460,5 @@ now.
 ## Changing the system
 
 Change the token in `src/theme/tokens.css` and the front matter of this
-file in the same commit; a colour changes in zingo-mobile first. The test
+file in the same commit. The test
 `src/theme/tokens.test.ts` compares both.

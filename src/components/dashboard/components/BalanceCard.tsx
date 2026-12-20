@@ -208,7 +208,7 @@ const BalanceCard = ({
   const share = (p: Pool): string => `${total > 0 ? Math.round((p.total / total) * 100) : 0}%`;
 
   return (
-    <Card>
+    <Card className={styles.balance}>
       <div className={styles.headerRow}>
         <div className={styles.kicker}>
           <span>{t("header.total-balance")}</span>

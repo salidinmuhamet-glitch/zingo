@@ -2,12 +2,20 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
   AtSignIcon,
+  CheckCircle2Icon,
+  ContactRoundIcon,
   ExternalLinkIcon,
   FilePenLineIcon,
+  FlaskConicalIcon,
+  Globe2Icon,
+  InfoIcon,
+  NotebookPenIcon,
+  PenLineIcon,
   SearchIcon,
   SendIcon,
   RefreshCwIcon,
   ShieldCheckIcon,
+  UsersIcon,
 } from "lucide-react";
 import type { Petition, ZnsKit } from "../../../zns-kit";
 import { ContextApp } from "../../context/ContextAppState";
@@ -16,6 +24,8 @@ import { shell } from "../../electronBridge";
 import routes from "../../constants/routes.json";
 import { ServerChainNameEnum, ToAddrClass } from "../appstate";
 import Screen from "../ui/Screen";
+import Avatar from "../ui/Avatar";
+import Icon from "../ui/Icon";
 import { Card, Inset } from "../ui/Card";
 import { Badge, StatusPill } from "../ui/Badge";
 import AlertBanner from "../ui/AlertBanner";
@@ -49,7 +59,15 @@ export default function ZnsScreen({ page, renameWallet }: { page: Page; renameWa
   }
   // Throw away results and pending callbacks when the active wallet changes.
   return (
-    <Screen key={currentWallet.id} title={t(`zns.${page}`)} aside={<Badge tone="zns">ZNS · Testnet</Badge>}>
+    <Screen
+      key={currentWallet.id}
+      title={t(`zns.${page}`)}
+      aside={
+        <Badge tone="zns" icon={FlaskConicalIcon} className={styles.network}>
+          ZNS · Testnet
+        </Badge>
+      }
+    >
       {page === "petitions" ? (
         <Petitions />
       ) : (
@@ -90,6 +108,29 @@ function useTask() {
   return { busy, error, reset, run };
 }
 
+/** Decorative name sample only. No registry or directory access as the user types. */
+function NamePreview({ label, register }: { label: string; register: boolean }) {
+  const { t } = useI18n();
+  const display = /^[a-z0-9]{1,62}$/.test(label) ? label : "";
+  return (
+    <div className={`${styles.preview} ${register ? styles.valley : styles.beacon}`} aria-hidden="true">
+      {register && (
+        <div className={styles.previewLabel}>
+          <Icon icon={AtSignIcon} size="md" />
+          {t("zns.preview")}
+        </div>
+      )}
+      <div className={styles.previewName}>
+        {register ? (
+          <bdi className={display.length > 18 ? styles.longName : undefined}>{display}.zcash</bdi>
+        ) : (
+          <span>Zcash.me</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: RenameWallet }) {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -114,9 +155,13 @@ function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: 
   const addresses = addressesUnified.filter((a) => a.has_orchard && a.encoded_address.startsWith("utest1"));
   const address = selected || addresses[0]?.encoded_address || "";
   const existingDraft = sendPageState.toaddrs.some(ToAddrClass.hasContent);
+  const blocked = readOnly || !addresses.length || existingDraft;
   const zats = /^\d{1,8}(?:[.,]\d{1,8})?$/.test(quote.trim()) ? Math.round(Number(quote.replace(",", ".")) * 1e8) : 0;
   const validQuote = zats > 0 && Number.isSafeInteger(zats) && zats <= 21000000 * 1e8;
-  const canonical = name.trim().toLowerCase().replace(/\.(zcash|zec)$/, "");
+  const canonical = name
+    .trim()
+    .toLowerCase()
+    .replace(/\.(zcash|zec)$/, "");
   const memoPreview = canonical && address ? `ZNS:claim:1y:${canonical}:${address}` : "";
   const lookup = () => {
     setAvailable(undefined);
@@ -145,47 +190,69 @@ function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: 
   };
 
   return (
-    <Card className={styles.panel}>
-      {register && (
-        <div className={styles.stack}>
-          <h2 className={styles.title}>{t("zns.claim-title")}</h2>
-          <span className={styles.hint}>{t("zns.claim-help")}</span>
+    <div className={styles.lookup}>
+      <Card className={styles.searchPanel}>
+        <div className={styles.heading}>
+          <span className={styles.tile}>
+            <Icon icon={register ? AtSignIcon : ContactRoundIcon} size="token-lg" />
+          </span>
+          <h2 className={styles.title}>{t(register ? "zns.claim-title" : "zns.recipient-title")}</h2>
         </div>
-      )}
-      <form
-        className={styles.stack}
-        onSubmit={(event) => {
-          event.preventDefault();
-          lookup();
-        }}
-      >
-        <TextField
-          label={t("zns.name")}
-          placeholder="almatymeetup.zcash"
-          autoComplete="off"
-          spellCheck={false}
-          value={name}
-          maxLength={68}
-          help={t(register ? "zns.name-hint" : "zns.directory-note")}
-          onChange={(e) => {
-            reset();
-            setName(e.target.value);
-            setProfile(undefined);
-            setRegistration(undefined);
-            setRenamed(false);
-            setAvailable(undefined);
-            setQuote("");
+        <form
+          className={styles.lookupForm}
+          onSubmit={(event) => {
+            event.preventDefault();
+            lookup();
           }}
-        />
-        <div className={styles.actions}>
-          <Button variant="primary" type="submit" icon={SearchIcon} disabled={!name.trim()} busy={busy}>
+        >
+          <TextField
+            label={t("zns.name")}
+            placeholder="almatymeetup.zcash"
+            autoComplete="off"
+            spellCheck={false}
+            value={name}
+            maxLength={68}
+            help={t(register ? "zns.name-hint" : "zns.directory-note")}
+            className={styles.lookupInput}
+            onChange={(e) => {
+              reset();
+              setName(e.target.value);
+              setProfile(undefined);
+              setRegistration(undefined);
+              setRenamed(false);
+              setAvailable(undefined);
+              setQuote("");
+            }}
+          />
+          <Button
+            variant="primary"
+            type="submit"
+            icon={SearchIcon}
+            disabled={!name.trim()}
+            busy={busy}
+            className={styles.searchAction}
+          >
             {t(register ? "zns.check" : "zns.lookup")}
           </Button>
-        </div>
-      </form>
-      {error && <AlertBanner tone="warning">{t(error)}</AlertBanner>}
+        </form>
+        {error && <AlertBanner tone="warning">{t(error)}</AlertBanner>}
+        {available === false && !registration && <AlertBanner tone="info">{t("zns.taken")}</AlertBanner>}
+        {register && (
+          <div className={styles.reminder}>
+            <Icon icon={InfoIcon} size="md" />
+            <span>{t("zns.claim-help")}</span>
+          </div>
+        )}
+        {available && !blocked && memoPreview && (
+          <Inset className={styles.dataBlock} aria-live="polite">
+            <span className={styles.hint}>{t("zns.memo-preview")}</span>
+            <span className={styles.address}>{memoPreview}</span>
+          </Inset>
+        )}
+      </Card>
+      {!profileResult && !registration && !available && <NamePreview label={canonical} register={register} />}
       {profileResult && (
-        <Inset className={styles.stack} aria-live="polite">
+        <Card className={styles.panel} aria-live="polite">
           <Identity {...profileResult} />
           {!readOnly && (
             <div className={styles.actions}>
@@ -204,18 +271,24 @@ function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: 
               </Button>
             </div>
           )}
-        </Inset>
+        </Card>
       )}
-      {available === false && !registration && <AlertBanner tone="info">{t("zns.taken")}</AlertBanner>}
       {registration && currentWallet && (
-        <Inset className={styles.stack} aria-live="polite">
-          <div className={styles.line}>
-            <strong>{registration.name}.zcash</strong>
-            <StatusPill tone="accent">{t("zns.owned")}</StatusPill>
+        <Card className={styles.panel} aria-live="polite">
+          <div className={styles.stack}>
+            <h2 className={styles.title}>{registration.name}.zcash</h2>
+            <StatusPill tone="accent" icon={CheckCircle2Icon}>
+              {t("zns.owned")}
+            </StatusPill>
           </div>
-          <bdi className={styles.address}>{registration.address}</bdi>
-          <span className={styles.hint}>{t("zns.mint-block", { height: registration.height })}</span>
-          <bdi className={styles.address}>{registration.txid}</bdi>
+          <div className={styles.dataBlock}>
+            <span className={styles.hint}>{t("zns.recipient")}</span>
+            <bdi className={styles.address}>{registration.address}</bdi>
+          </div>
+          <div className={styles.dataBlock}>
+            <span className={styles.hint}>{t("zns.mint-block", { height: registration.height })}</span>
+            <bdi className={styles.address}>{registration.txid}</bdi>
+          </div>
           {renamed || currentWallet.alias === registration.name + ".zcash" ? (
             <strong>{t("zns.renamed")}</strong>
           ) : (
@@ -245,31 +318,35 @@ function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: 
               </Button>
             </div>
           )}
-        </Inset>
+        </Card>
       )}
       {available && (
-        <>
-          <div className={styles.line}>
-            <StatusPill tone="accent">{t("zns.available")}</StatusPill>
+        <Card className={styles.claimPanel}>
+          <div className={styles.availability} aria-live="polite">
+            <StatusPill tone="accent" icon={CheckCircle2Icon}>
+              {t("zns.available")}
+            </StatusPill>
             <span className={styles.hint}>{t("zns.term")}</span>
           </div>
-          {readOnly || !addresses.length || existingDraft ? (
+          {blocked ? (
             <AlertBanner tone="warning">
               {t(readOnly ? "zns.read-only" : existingDraft ? "zns.draft" : "zns.no-address")}
             </AlertBanner>
           ) : (
             <>
-              <Select
-                label={t("zns.recipient")}
-                value={address}
-                disabled={busy}
-                onChange={(e) => setSelected(e.target.value)}
-                options={addresses.map((a) => ({
-                  value: a.encoded_address,
-                  label: a.encoded_address.slice(0, 20) + "…" + a.encoded_address.slice(-10),
-                }))}
-              />
-              <div className={styles.address}>{address}</div>
+              <div className={styles.addressChoice}>
+                <Select
+                  label={t("zns.recipient")}
+                  value={address}
+                  disabled={busy}
+                  onChange={(e) => setSelected(e.target.value)}
+                  options={addresses.map((a) => ({
+                    value: a.encoded_address,
+                    label: a.encoded_address.slice(0, 20) + "…" + a.encoded_address.slice(-10),
+                  }))}
+                />
+                <div className={styles.address}>{address}</div>
+              </div>
               <AlertBanner tone="warning">{t("zns.public")}</AlertBanner>
               <TextField
                 label={t("zns.quote")}
@@ -281,12 +358,6 @@ function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: 
                 tone={quote && !validQuote ? "invalid" : "neutral"}
                 help={t("zns.quote-note")}
               />
-              {memoPreview && (
-                <Inset className={styles.stack}>
-                  <span className={styles.hint}>{t("zns.memo-preview")}</span>
-                  <span className={styles.address}>{memoPreview}</span>
-                </Inset>
-              )}
               <Checkbox
                 checked={useAsWalletName}
                 disabled={busy}
@@ -339,9 +410,9 @@ function Lookup({ register, renameWallet }: { register: boolean; renameWallet?: 
               </div>
             </>
           )}
-        </>
+        </Card>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -390,20 +461,29 @@ function Petitions() {
     );
   }
   return (
-    <>
-      <Card className={styles.panel}>
-        <div className={styles.line}>
-          <h2 className={styles.title}>{t(board === null ? "zns.local" : "zns.shared")}</h2>
-          <Button variant="quiet" icon={RefreshCwIcon} size="small" onClick={refresh} disabled={busy}>
-            {t("zns.refresh")}
-          </Button>
+    <div className={styles.board}>
+      <div className={styles.boardIntro}>
+        <span className={styles.tile}>
+          <Icon icon={board ? Globe2Icon : NotebookPenIcon} size="token-lg" />
+        </span>
+        <div className={styles.boardInfo}>
+          <div className={styles.line}>
+            <h2 className={styles.boardTitle}>{t(board === null ? "zns.local" : "zns.shared")}</h2>
+            {board && <span className={styles.address}>{board}</span>}
+          </div>
+          <span className={styles.hint}>{t(board === null ? "zns.ownership" : "zns.board-privacy")}</span>
         </div>
-        {board && <span className={styles.address}>{board}</span>}
-        <span className={styles.hint}>{t(board === null ? "zns.ownership" : "zns.board-privacy")}</span>
+        <Button variant="quiet" icon={RefreshCwIcon} size="small" onClick={refresh} disabled={busy}>
+          {t("zns.refresh")}
+        </Button>
+      </div>
+      {error && <AlertBanner tone="warning">{t(error)}</AlertBanner>}
+      <div className={readOnly ? styles.stack : styles.boardColumns}>
         {readOnly ? (
           <AlertBanner tone="info">{t("zns.read-only")}</AlertBanner>
         ) : (
-          <>
+          <Card className={styles.panel}>
+            <h2 className={styles.boardTitle}>{t("zns.new-petition")}</h2>
             <TextField
               label={t("zns.holder")}
               placeholder="yourname.zcash"
@@ -453,14 +533,14 @@ function Petitions() {
             )}
             <TextArea
               label={t("zns.text")}
-              labelAside={`${text.length}/512`}
-              rows={3}
+              labelAside={<span className={styles.hint}>{text.length}/512</span>}
+              rows={4}
               maxLength={512}
               value={text}
               disabled={busy}
               onChange={(e) => setText(e.target.value)}
             />
-            <div className={styles.actions}>
+            <div className={styles.createAction}>
               <Button
                 variant="primary"
                 icon={FilePenLineIcon}
@@ -481,75 +561,88 @@ function Petitions() {
                 {t("zns.create")}
               </Button>
             </div>
-          </>
+          </Card>
         )}
-        {error && <AlertBanner tone="warning">{t(error)}</AlertBanner>}
-        {!busy && !error && items.length === 0 && (
-          <span className={styles.hint}>{t(board ? "zns.empty-board" : "zns.empty")}</span>
-        )}
-      </Card>
-      {items.map((item) => (
-        <Card key={item.id} className={styles.panel}>
+        <div className={styles.feed}>
           <div className={styles.line}>
-            <strong>{item.name}.zcash</strong>
-            <span className={styles.hint}>{formatDate(item.createdAt)}</span>
+            <h2 className={styles.boardTitle}>{t("zns.feed")}</h2>
+            {items.length > 0 && <Badge tone="muted">{items.length}</Badge>}
           </div>
-          <div className={styles.body}>{item.text}</div>
-          <div className={styles.actions}>
-            {!readOnly && (
-              <Button
-                variant="secondary"
-                disabled={!name.trim() || busy || needsProof}
-                onClick={() =>
-                  run(
-                    async () => {
-                      await kit.signPetition(item.id, name);
-                      return kit.getSignatures(item.id);
-                    },
-                    (entries) => {
-                      setItems(
-                        items.map((p) =>
-                          p.id === item.id ? { ...p, count: entries.filter((e) => e.valid).length } : p,
-                        ),
-                      );
-                      setSelected(item.id);
-                      setSignatures(entries);
-                    },
-                  )
-                }
-              >
-                {t("zns.sign")}
-              </Button>
-            )}
-            <Button variant="text" disabled={busy} onClick={() => view(item.id)}>
-              {t("zns.signatures", { n: item.count })}
-            </Button>
-          </div>
-          {selected === item.id && (
-            <Inset aria-live="polite">
-              {!signatures.length && <span className={styles.hint}>{t("zns.no-signatures")}</span>}
-              <ul className={styles.signatures}>
-                {signatures.map((entry) => (
-                  <li key={entry.name} className={styles.stack}>
-                    <div className={styles.line}>
-                      <strong>{entry.name}.zcash</strong>
-                      <StatusPill tone={entry.valid ? "accent" : "danger"}>
-                        {t(entry.valid ? (board ? "zns.signature-ok" : "zns.valid") : "zns.invalid")}
-                      </StatusPill>
-                      <span className={styles.hint}>{formatDate(entry.signedAt, true)}</span>
-                    </div>
-                    <details>
-                      <summary>{t("zns.receipt")}</summary>
-                      <div className={styles.address}>{entry.address}</div>
-                      <div className={styles.address}>{entry.signature}</div>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            </Inset>
+          {!busy && !error && items.length === 0 && (
+            <div className={styles.empty}>
+              <Icon icon={NotebookPenIcon} size="2x" />
+              <span>{t(board ? "zns.empty-board" : "zns.empty")}</span>
+            </div>
           )}
-        </Card>
-      ))}
-    </>
+          {items.map((item) => (
+            <Card as="article" key={item.id} className={styles.petition}>
+              <div className={styles.author}>
+                <Avatar name={item.name} tone="neutral" />
+                <strong>{item.name}.zcash</strong>
+                <span className={styles.hint}>{formatDate(item.createdAt)}</span>
+              </div>
+              <div className={styles.body}>{item.text}</div>
+              <div className={styles.petitionActions}>
+                {!readOnly && (
+                  <Button
+                    variant="secondary"
+                    icon={PenLineIcon}
+                    disabled={!name.trim() || busy || needsProof}
+                    onClick={() =>
+                      run(
+                        async () => {
+                          await kit.signPetition(item.id, name);
+                          return kit.getSignatures(item.id);
+                        },
+                        (entries) => {
+                          setItems(
+                            items.map((p) =>
+                              p.id === item.id ? { ...p, count: entries.filter((e) => e.valid).length } : p,
+                            ),
+                          );
+                          setSelected(item.id);
+                          setSignatures(entries);
+                        },
+                      )
+                    }
+                  >
+                    {t("zns.sign")}
+                  </Button>
+                )}
+                <Button variant="text" icon={UsersIcon} disabled={busy} onClick={() => view(item.id)}>
+                  {t("zns.signatures", { n: item.count })}
+                </Button>
+              </div>
+              {selected === item.id && (
+                <Inset aria-live="polite">
+                  {!signatures.length && <span className={styles.hint}>{t("zns.no-signatures")}</span>}
+                  <ul className={styles.signatures}>
+                    {signatures.map((entry) => (
+                      <li key={entry.name} className={styles.signature}>
+                        <div className={styles.line}>
+                          <strong>{entry.name}.zcash</strong>
+                          <StatusPill
+                            tone={entry.valid ? "accent" : "danger"}
+                            icon={entry.valid ? ShieldCheckIcon : undefined}
+                          >
+                            {t(entry.valid ? (board ? "zns.signature-ok" : "zns.valid") : "zns.invalid")}
+                          </StatusPill>
+                          <span className={styles.hint}>{formatDate(entry.signedAt, true)}</span>
+                        </div>
+                        <details>
+                          <summary>{t("zns.receipt")}</summary>
+                          <div className={styles.address}>{entry.address}</div>
+                          <div className={styles.address}>{entry.signature}</div>
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
+                </Inset>
+              )}
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

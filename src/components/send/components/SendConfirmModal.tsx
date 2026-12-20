@@ -413,6 +413,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   let body: React.ReactNode;
   let footer: React.ReactNode;
   let dismissible: boolean = true;
+  let singleProfile = false;
 
   if (view === null && goneNames.length > 0) {
     body = (
@@ -436,7 +437,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
     const anyChanged: boolean = recipients.some((r: ToAddrClass) => znsChecks[r.id]?.kind === "changed");
     // A name looked up again that still points where it did leaves no check.
     const anyRechecked: boolean = recipients.some((r: ToAddrClass) => !!r.znsAlias && !znsChecks[r.id]);
-    const singleProfile =
+    singleProfile =
       single &&
       testnet &&
       !znsChecks[recipients[0].id] &&
@@ -508,6 +509,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
         {anyRechecked && !blocked && <div className={styles.infoNote}>{t("sendscreen.zns-rechecked")}</div>}
       </>
     );
+    if (singleProfile) body = <div className={styles.profileReview}>{body}</div>;
     footer = (
       <>
         <Button variant="quiet" onClick={closeModal}>
@@ -639,6 +641,7 @@ const SendConfirmModal: React.FC<SendConfirmModalProps> = ({
   return (
     <Modal
       isOpen={modalIsOpen}
+      size={singleProfile ? "review" : "regular"}
       onClose={closeModal}
       title={title}
       label={t("send.title")}

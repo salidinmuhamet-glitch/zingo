@@ -55,7 +55,7 @@
 
 .infoRows {
   list-style: none;
-  margin: 0;
+  margin: var(--space-16) 0 0;
   padding: 0;
   background: var(--bg-canvas);
   border: 1px solid var(--bottom-sheet-border);
@@ -67,11 +67,16 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: var(--space-12) var(--space-16);
+  padding: var(--space-16);
   border-top: 1px solid var(--border-subtle);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
   color: var(--fg-default);
+}
+
+.infoRow .tile {
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
 }
 
 .infoRow:first-child {

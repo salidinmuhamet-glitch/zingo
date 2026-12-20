@@ -7,12 +7,21 @@
 
 /* ---------- Balance card ---------- */
 
+section.balance {
+  background:
+    url("../../assets/img/ridgelines.svg") right top / 66% 152px no-repeat,
+    radial-gradient(ellipse 75% 220px at 80% top, var(--bg-accent-subtle), transparent),
+    var(--bg-surface);
+  border-color: var(--border-accent-disabled);
+  padding: var(--space-20) var(--space-24);
+}
+
 .headerRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-16);
 }
 
 .kicker {
@@ -42,16 +51,16 @@
 }
 
 .amount {
-  font-size: var(--text-hero);
-  line-height: var(--leading-hero);
+  font-size: clamp(36px, 3.2vw, 44px);
+  line-height: 1.15;
   font-weight: var(--weight-bold);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .unit {
-  margin-left: var(--space-4);
-  font-size: var(--text-md);
+  margin-left: var(--space-8);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   color: var(--fg-muted);
   letter-spacing: 0;
@@ -86,6 +95,7 @@
 .actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-8);
 }
 
@@ -572,18 +582,85 @@
 
 .cardTitle {
   margin: 0;
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  letter-spacing: -0.015em;
   font-weight: var(--weight-bold);
 }
 
 .emptyRow {
-  padding: var(--space-16) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-16);
   text-align: center;
   color: var(--fg-muted);
 }
 
+.emptyMark {
+  display: grid;
+  place-items: center;
+  width: var(--space-48);
+  height: var(--space-48);
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted-subtle);
+}
+
 /* ---------- Wallet that will not open ---------- */
+
+section.noWallet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: var(--space-20);
+  padding: var(--space-12);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-16);
+  padding: var(--space-24);
+}
+
+.walletMark {
+  display: grid;
+  place-items: center;
+  width: var(--space-48);
+  height: var(--space-48);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
+  border-radius: var(--radius-md);
+}
+
+.introTitle {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-2xl);
+  letter-spacing: -0.03em;
+}
+
+.introText {
+  color: var(--fg-muted);
+  line-height: var(--leading-md);
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.introArt {
+  border-radius: var(--radius-md);
+  background: url("../../assets/img/valley.webp") center 15% / cover;
+}
+
+@media (max-width: 1000px) {
+  section.noWallet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .introArt {
+    display: none;
+  }
+}
 
 .unavailable {
   display: flex;

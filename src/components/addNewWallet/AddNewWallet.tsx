@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { EyeIcon, FileKeyIcon, KeyRoundIcon, PlusIcon, WalletCardsIcon } from "lucide-react";
 import styles from "./AddNewWallet.module.css";
 import { ContextApp } from "../../context/ContextAppState";
 import {
@@ -28,6 +29,7 @@ import { StatusPill } from "../ui/Badge";
 import Button from "../ui/Button";
 import { DetailList, DetailRow } from "../ui/DetailList";
 import { Modal } from "../ui/Modal";
+import Icon from "../ui/Icon";
 import { Segmented } from "../ui/Segmented";
 import TextField, { TextArea } from "../ui/TextField";
 import ServerChoice from "./ServerChoice";
@@ -57,6 +59,8 @@ const PERFORMANCE: PerformanceLevelEnum[] = [
   PerformanceLevelEnum.High,
   PerformanceLevelEnum.Maximum,
 ];
+
+const WALLET_KINDS = { new: PlusIcon, seed: KeyRoundIcon, ufvk: EyeIcon, file: FileKeyIcon } as const;
 
 const AddNewWallet: React.FC<AddNewWalletProps> = ({
   closeModal,
@@ -928,102 +932,131 @@ const AddNewWallet: React.FC<AddNewWalletProps> = ({
 
   const restoring = newWalletType !== "new";
   return (
-    <Modal isOpen onClose={closeModal} dismissible={!busy} size="wide" title={t("addwallet.title")} footer={footer}>
-      <Segmented<WalletKind>
-        label={t("addwallet.kind")}
-        value={newWalletType}
-        onChange={(k) => {
-          setError("");
-          setNewWalletType(k);
-        }}
-        options={[
-          { value: "new", label: t("addwallet.tab-new") },
-          { value: "seed", label: t("addwallet.tab-seed") },
-          { value: "ufvk", label: t("addwallet.tab-ufvk") },
-          { value: "file", label: t("addwallet.tab-file") },
-        ]}
-      />
-      <TextField
-        label={t("addwallet.name")}
-        placeholder={newWalletAlias}
-        value={alias}
-        onChange={(e) => setAlias(e.target.value)}
-      />
-      {newWalletType === "seed" && (
-        <TextArea
-          label={t("addwallet.seed")}
-          mono
-          rows={3}
-          placeholder={t("addwallet.seed-placeholder")}
-          value={seedPhrase}
-          onChange={(e) => {
+    <Modal
+      isOpen
+      onClose={closeModal}
+      dismissible={!busy}
+      size="setup"
+      title={
+        <>
+          <span className={styles.walletIcon}>
+            <Icon icon={WalletCardsIcon} size="token-lg" />
+          </span>
+          {t("addwallet.title")}
+        </>
+      }
+      footer={footer}
+    >
+      <div className={styles.kinds}>
+        <Segmented<WalletKind>
+          fill
+          label={t("addwallet.kind")}
+          value={newWalletType}
+          onChange={(k) => {
             setError("");
-            setSeedPhrase(e.target.value);
+            setNewWalletType(k);
           }}
+          options={(Object.keys(WALLET_KINDS) as WalletKind[]).map((kind) => ({
+            value: kind,
+            label: (
+              <>
+                <Icon icon={WALLET_KINDS[kind]} size="md" />
+                {t(`addwallet.tab-${kind}`)}
+              </>
+            ),
+          }))}
         />
-      )}
-      {newWalletType === "ufvk" && (
-        <TextArea
-          label={t("addwallet.ufvk")}
-          mono
-          rows={2}
-          placeholder={t("addwallet.ufvk-placeholder")}
-          value={ufvk}
-          onChange={(e) => {
-            setError("");
-            setUfvk(e.target.value);
-          }}
-        />
-      )}
-      {newWalletType === "file" && (
-        <TextField
-          label={t("addwallet.file")}
-          labelAside={<span className={styles.aside}>{t("addwallet.file-aside")}</span>}
-          mono
-          placeholder="legacy-wallet.dat"
-          value={file}
-          onChange={(e) => {
-            setError("");
-            setFile(e.target.value);
-          }}
-          help={t("addwallet.file-help")}
-        />
-      )}
-      <div className={styles.pair}>
-        <div className={styles.group}>
-          <span className={styles.groupLabel}>{t("addwallet.network")}</span>
-          <Segmented<ServerChainNameEnum | "">
-            label={t("addwallet.network")}
-            value={selectedChain}
-            onChange={(c) => c && changeChain(c)}
-            options={(testnetOnly
-              ? [ServerChainNameEnum.testChainName]
-              : [
-                  ServerChainNameEnum.mainChainName,
-                  ServerChainNameEnum.testChainName,
-                  ServerChainNameEnum.regtestChainName,
-                ]
-            ).map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
-          />
-        </div>
-        {restoring && newWalletType !== "file" ? (
-          <TextField
-            label={t("addwallet.birthday")}
-            mono
-            inputMode="numeric"
-            placeholder={t("addwallet.birthday-placeholder", { floor: activationHeight[selectedChain] })}
-            value={birthday}
-            onChange={updateBirthday}
-          />
-        ) : newWalletType === "new" ? (
-          <div className={styles.group}>
-            <span className={styles.groupLabel}>{t("addwallet.wallet-seed")}</span>
-            <div className={styles.help}>{t("addwallet.wallet-seed-help")}</div>
-          </div>
-        ) : null}
       </div>
-      {performance(t("addwallet.perf-default"))}
-      {serverChoice(t("addwallet.per-wallet-aside"))}
+      <div className={styles.columns}>
+        <div className={styles.walletDetails}>
+          <TextField
+            label={t("addwallet.name")}
+            placeholder={newWalletAlias}
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+          />
+          {newWalletType === "seed" && (
+            <TextArea
+              label={t("addwallet.seed")}
+              mono
+              rows={3}
+              placeholder={t("addwallet.seed-placeholder")}
+              value={seedPhrase}
+              onChange={(e) => {
+                setError("");
+                setSeedPhrase(e.target.value);
+              }}
+            />
+          )}
+          {newWalletType === "ufvk" && (
+            <TextArea
+              label={t("addwallet.ufvk")}
+              mono
+              rows={2}
+              placeholder={t("addwallet.ufvk-placeholder")}
+              value={ufvk}
+              onChange={(e) => {
+                setError("");
+                setUfvk(e.target.value);
+              }}
+            />
+          )}
+          {newWalletType === "file" && (
+            <TextField
+              label={t("addwallet.file")}
+              labelAside={<span className={styles.aside}>{t("addwallet.file-aside")}</span>}
+              mono
+              placeholder="legacy-wallet.dat"
+              value={file}
+              onChange={(e) => {
+                setError("");
+                setFile(e.target.value);
+              }}
+              help={t("addwallet.file-help")}
+            />
+          )}
+          <div className={restoring && newWalletType !== "file" ? styles.pair : styles.group}>
+            <div className={styles.group}>
+              <span className={styles.groupLabel}>{t("addwallet.network")}</span>
+              <Segmented<ServerChainNameEnum | "">
+                label={t("addwallet.network")}
+                value={selectedChain}
+                onChange={(c) => c && changeChain(c)}
+                options={(testnetOnly
+                  ? [ServerChainNameEnum.testChainName]
+                  : [
+                      ServerChainNameEnum.mainChainName,
+                      ServerChainNameEnum.testChainName,
+                      ServerChainNameEnum.regtestChainName,
+                    ]
+                ).map((c) => ({ value: c, label: Utils.chainDisplayName(c) }))}
+              />
+            </div>
+            {restoring && newWalletType !== "file" ? (
+              <TextField
+                label={t("addwallet.birthday")}
+                mono
+                inputMode="numeric"
+                placeholder={t("addwallet.birthday-placeholder", { floor: activationHeight[selectedChain] })}
+                value={birthday}
+                onChange={updateBirthday}
+              />
+            ) : newWalletType === "new" ? (
+              <div className={styles.seedInfo}>
+                <Icon icon={KeyRoundIcon} size="md" />
+                <div className={styles.group}>
+                  <span className={styles.groupLabel}>{t("addwallet.wallet-seed")}</span>
+                  <div className={styles.help}>{t("addwallet.wallet-seed-help")}</div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className={styles.connection}>
+          {performance(t("addwallet.perf-default"))}
+          {serverChoice(t("addwallet.per-wallet-aside"))}
+        </div>
+      </div>
       {errorBanner}
     </Modal>
   );

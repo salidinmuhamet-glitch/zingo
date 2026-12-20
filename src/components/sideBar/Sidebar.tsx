@@ -11,11 +11,11 @@ import SidebarMenuItem from "./components/SidebarMenuItem";
 import { ContextApp } from "../../context/ContextAppState";
 import { MixnetView } from "../../rpc/components/mixnetPresenter";
 import MixnetModal from "./components/MixnetModal";
-import logo from "../../assets/img/logobig.png";
+import BrandMark from "../ui/BrandMark";
 import { WalletSwitcher } from "../walletBar";
 import { ServerHealthLine } from "../serverHealthLine";
 import IconButton from "../ui/IconButton";
-import { useI18n } from "../../i18n/i18n";
+import { type Translate, useI18n } from "../../i18n/i18n";
 import APP_VERSION from "../../version";
 import { ServerChainNameEnum, WalletType } from "../appstate";
 import { onMenuAction, runMenuAction, takeAfterSwitch } from "./menuBridge";
@@ -56,7 +56,10 @@ const toneClass: Record<StatusTone, string> = { ok: styles.ok, warn: styles.warn
 
 // The Sidebar's compact Mixnet Mode line: colour, icon, and label for the
 // current view. Mirrors the sync-status blocks it sits beside.
-function mixnetIndicator(view: MixnetView): {
+function mixnetIndicator(
+  view: MixnetView,
+  t: Translate,
+): {
   tone: StatusTone;
   icon: LucideIcon;
   label: string;
@@ -64,22 +67,22 @@ function mixnetIndicator(view: MixnetView): {
 } {
   switch (view.statusKey) {
     case "mixnet.status.ready":
-      return { tone: "ok", icon: CheckIcon, label: "Mixnet ready" };
+      return { tone: "ok", icon: CheckIcon, label: t("sidebar.nym-ready") };
     case "mixnet.status.bootstrapping":
-      return { tone: "warn", icon: RefreshCwIcon, label: "Mixnet connecting" };
+      return { tone: "warn", icon: RefreshCwIcon, label: t("sidebar.nym-connecting") };
     case "mixnet.status.retrying":
-      return { tone: "err", icon: RefreshCwIcon, label: "Mixnet unreachable, retrying" };
+      return { tone: "err", icon: RefreshCwIcon, label: t("sidebar.nym-retrying") };
     case "mixnet.status.off":
-      return { tone: "warn", icon: CircleXIcon, label: "Mixnet off (clearnet)" };
+      return { tone: "warn", icon: CircleXIcon, label: t("sidebar.nym-off") };
     case "mixnet.status.died":
       return {
         tone: "err",
         icon: CircleXIcon,
-        label: "Mixnet died",
-        hint: "Click to restart",
+        label: t("sidebar.nym-lost"),
+        hint: t("sidebar.nym-restart"),
       };
     default:
-      return { tone: "err", icon: CircleXIcon, label: "Mixnet unavailable" };
+      return { tone: "err", icon: CircleXIcon, label: t("sidebar.nym-unavailable") };
   }
 }
 
@@ -119,7 +122,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
   const memos = useMemo(() => messages.filter((vt) => !!vt.memos && vt.memos.join("") !== ""), [messages]);
   const newMemos = useUnseenCount("messages", badgeWallet, memos, location.pathname === routes.MESSAGES);
   const newTransfers = useUnseenCount("history", badgeWallet, valueTransfers, location.pathname === routes.HISTORY);
-  const mixnetInd = mixnetIndicator(mixnetView);
+  const mixnetInd = mixnetIndicator(mixnetView, t);
 
   const [payURIModalIsOpen, setPayURIModalIsOpen] = useState<boolean>(false);
   const [payURIModalInputValue, setPayURIModalInputValue] = useState<string | undefined>(undefined);
@@ -488,7 +491,7 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
 
       <div className={styles.header}>
         <div className={styles.brand}>
-          <img src={logo} alt="" className={styles.brandMark} />
+          <BrandMark className={styles.brandMark} />
           {!rail && (
             <span className={styles.brandText}>
               <span className={styles.brandWord}>Zingo PC</span>
@@ -576,6 +579,9 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
         />
         {walletReady && currentWallet.chain_name === ServerChainNameEnum.testChainName && (
           <>
+            <div className={styles.namesLabel} aria-hidden="true">
+              {!rail && "Zcash Names"}
+            </div>
             <SidebarMenuItem
               name={t("zns.profile")}
               routeName={routes.ZNS_PROFILE}
@@ -609,8 +615,8 @@ const Sidebar: React.FC<SidebarProps> = ({ doRescan, navigateToLoadingScreenChan
             type="button"
             className={`${styles.status} ${styles.statusButton} ${styles.nymButton} ${toneClass[mixnetInd.tone]}`}
             onClick={() => setMixnetModalIsOpen(true)}
-            title="Nym mixnet settings"
-            aria-label="Nym mixnet settings"
+            title={t("sidebar.nym-settings")}
+            aria-label={t("sidebar.nym-settings")}
           >
             <span className={`${styles.dot} ${styles.nymDot}`} aria-hidden="true" />
             {!rail && (

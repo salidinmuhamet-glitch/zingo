@@ -1,89 +1,508 @@
+/* Names share the left-hand search form. A result replaces the illustration. */
+.lookup,
+.boardColumns {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: var(--space-20);
+}
+
 .stack,
+.searchPanel,
+.lookupForm,
 .panel,
+.claimPanel,
+.board,
+.feed,
+.petition,
 .review {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  gap: var(--space-16);
+}
+
+span.network {
+  padding: 5px var(--space-12);
+  gap: 6px;
+  font-size: var(--text-xs);
+}
+
+section.searchPanel {
+  min-height: clamp(316px, 56vh, 420px);
+  justify-content: center;
+  gap: var(--space-24);
+  padding: clamp(20px, 2.35vw, 32px);
+}
+
+.heading,
+.recipient,
+.boardIntro,
+.line,
+.actions,
+.petitionActions,
+.social {
+  display: flex;
+  align-items: center;
   gap: var(--space-12);
   min-width: 0;
 }
-.panel {
-  width: 100%;
-  max-width: 720px;
-  gap: var(--space-16);
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: var(--bg-accent-subtle);
+  color: var(--fg-accent);
 }
-.review {
-  padding: var(--space-8) var(--space-12);
-  background: var(--bg-canvas);
-  border-radius: var(--radius-sm);
+
+.title,
+.boardTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.lookupForm {
+  gap: var(--space-20);
+}
+
+input.lookupInput {
+  height: 48px;
+  font-size: var(--text-md);
+  padding-inline: var(--space-16);
+}
+
+button.searchAction,
+.createAction button {
+  width: 100%;
+  min-height: 46px;
+}
+
+.reminder,
+.notice {
+  display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
-  margin-bottom: var(--space-8);
-}
-.review > .stack {
-  width: 100%;
   gap: var(--space-8);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
 }
-.review .notice {
-  background: var(--bg-warning-subtle);
-  border-color: var(--border-warning);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+
+.reminder {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-16);
+  color: var(--fg-muted);
 }
-.line {
+
+.reminder svg,
+.notice svg {
+  margin-top: 2px;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  min-height: 280px;
+  background-color: var(--bg-surface);
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-32);
+}
+
+.valley {
+  background-image: linear-gradient(180deg, transparent 35%, var(--bg-scrim) 100%), url("../../assets/img/valley.webp");
+  background-position: center 15%;
+}
+
+.beacon {
+  background-image: linear-gradient(180deg, transparent 40%, var(--bg-scrim) 98%), url("../../assets/img/beacon.webp");
+  background-position: center 35%;
+}
+
+.previewLabel {
   display: flex;
   align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.previewName {
+  font-size: clamp(26px, 2.55vw, 36px);
+  font-weight: var(--weight-bold);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.longName {
+  display: block;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  letter-spacing: normal;
+}
+
+/* Names, full addresses, and registration receipts remain readable at any length. */
+section.panel,
+section.claimPanel,
+article.petition {
+  padding: var(--space-20);
+}
+
+.claimPanel .actions {
+  justify-content: space-between;
+}
+
+.claimPanel .actions button {
+  padding-inline: var(--space-12);
+}
+
+.lookup:has(.claimPanel) .searchPanel {
+  padding: var(--space-24);
+  gap: var(--space-16);
+}
+
+.line,
+.actions,
+.petitionActions,
+.social {
   flex-wrap: wrap;
   gap: var(--space-8);
   overflow-wrap: anywhere;
 }
+
+.stack > span,
+.recipientName > span,
+.line > span,
+.availability > span,
+.social > span {
+  width: fit-content;
+  max-width: 100%;
+  white-space: normal;
+}
+
 .hint,
 .alert {
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
   color: var(--fg-muted);
 }
+
 .alert {
   color: var(--fg-danger);
 }
+
 .notice {
-  border-inline-start: 3px solid var(--fg-muted);
-  background: var(--bg-canvas);
-  padding: var(--space-8) var(--space-12);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-  border-radius: var(--radius-sm);
+  padding: var(--space-12);
+  border: 1px solid var(--border-warning);
+  background: var(--bg-warning);
+  color: var(--fg-default);
+  border-radius: var(--radius-md);
 }
+
+.notice svg {
+  color: var(--fg-warning);
+}
+
 .address,
 .link,
 .body {
   font-size: var(--text-sm);
-  line-height: var(--leading-sm);
+  line-height: var(--leading-body);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
 .address {
   font-family: var(--font-mono);
   user-select: text;
-  font-size: var(--text-xs);
 }
-.line strong {
+
+.dataBlock,
+.availability,
+.addressChoice,
+.boardInfo,
+.recipientName,
+.signature {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dataBlock {
+  padding: var(--space-12);
+  background: var(--bg-canvas);
+  border-radius: var(--radius-md);
+}
+
+.addressChoice .address {
+  padding-inline: var(--space-4);
+}
+
+.recipientName strong {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
   overflow-wrap: anywhere;
 }
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+
+.social {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-12);
+}
+
+.link {
+  flex: 1 1 160px;
+  user-select: text;
+}
+
+.claimPanel select {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+/* A compact version of the same identity inside the send review. */
+.review {
+  background: var(--bg-canvas);
+  border: 1px solid var(--bottom-sheet-border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  padding: var(--space-12);
+  margin-bottom: var(--space-4);
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.review > .stack {
+  width: 100%;
   gap: var(--space-8);
 }
-.title {
-  margin: 0;
-  font-size: var(--text-body);
-  font-weight: var(--weight-semibold);
-}
-.signatures {
+
+.review .dataBlock {
   padding: 0;
-  list-style: none;
-  margin: 0;
+}
+
+.review .recipientName strong {
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.review .hint,
+.review .notice,
+.review .address,
+.review .link {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+
+.review .notice {
+  padding: var(--space-8) var(--space-12);
+}
+
+/* Petitions */
+.boardIntro {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-block: var(--space-4) var(--space-16);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.boardTitle {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  letter-spacing: -0.015em;
+}
+
+.boardColumns {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+
+.feed {
   gap: var(--space-12);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  color: var(--fg-muted);
+  border: 1px dashed var(--border-focus);
+  border-radius: var(--radius-lg);
+  padding: var(--space-48) var(--space-20);
+  text-align: center;
+}
+
+.author {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-8);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  font-size: var(--text-body);
+  line-height: var(--leading-md);
+}
+
+.petitionActions {
+  justify-content: space-between;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.petitionActions button {
+  font-size: var(--text-sm);
+  padding-inline: var(--space-12);
+}
+
+.signatures {
+  margin: 0;
+  padding: 0;
+}
+
+.signature + .signature {
+  margin-top: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.signature summary {
+  cursor: pointer;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  padding-block: var(--space-4);
+}
+
+.signature summary:hover {
+  color: var(--fg-default);
+}
+
+.signature .address + .address {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+@media (max-width: 1250px) {
+  .claimPanel .actions button,
+  .petitionActions button {
+    padding-inline: var(--space-8);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-height: 700px) {
+  .claimPanel,
+  .boardColumns .panel,
+  .board {
+    gap: var(--space-12);
+  }
+
+  .boardColumns .panel,
+  section.claimPanel {
+    padding: var(--space-16);
+  }
+}
+
+@media (max-height: 585px) {
+  .lookup:has(.claimPanel) .searchPanel {
+    padding: var(--space-16);
+    gap: var(--space-12);
+  }
+
+  section.claimPanel {
+    --control-height: 38px;
+    padding: var(--space-12);
+    gap: var(--space-8);
+  }
+
+  .lookup:has(.claimPanel) .address,
+  .lookup:has(.claimPanel) .hint,
+  .lookup:has(.claimPanel) .reminder,
+  .boardIntro .hint {
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+  }
+
+  .lookup:has(.claimPanel) .reminder {
+    padding-top: var(--space-12);
+  }
+
+  .lookup:has(.claimPanel) .lookupForm {
+    gap: var(--space-12);
+  }
+
+  .boardIntro {
+    padding: 0 0 var(--space-8);
+  }
+
+  .boardColumns .panel {
+    gap: var(--space-8);
+    padding: var(--space-12);
+  }
+
+  .boardColumns .panel textarea {
+    min-height: 72px;
+    height: 72px;
+  }
+
+  .boardColumns .panel .stack {
+    padding: var(--space-8) var(--space-12);
+    gap: var(--space-8);
+  }
+
+  .boardColumns .panel .hint {
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+  }
+
+  .boardColumns .panel button {
+    min-height: 36px;
+  }
+
+  .petitionActions {
+    padding-top: var(--space-8);
+  }
+
+  article.petition {
+    gap: var(--space-12);
+    padding: var(--space-16);
+  }
+}
+
+@media (max-width: 1080px) {
+  .lookup,
+  .boardColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview {
+    min-height: 220px;
+    padding: var(--space-20);
+  }
+}
+
+@media (max-width: 720px) {
+  .boardIntro {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .boardIntro .tile {
+    display: none;
+  }
 }

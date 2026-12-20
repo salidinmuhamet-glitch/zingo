@@ -1,5 +1,10 @@
 {
   "zns": {
+    "preview": "Önizleme",
+    "recipient-title": "Ada göre ara",
+    "new-petition": "Yeni dilekçe",
+    "feed": "Dilekçeler",
+    "address": "Alıcı adresi",
     "looking": "Aranıyor…",
     "no-holder": "İsim boşta. Yazımı kontrol edin.",
     "retry": "Ad aranamadı. Biraz sonra tekrar deneyin.",
@@ -870,6 +875,14 @@
     "quote-in-swap": "Takas'ta fiyatlanır"
   },
   "sidebar": {
+    "nym-ready": "Nym bağlı",
+    "nym-connecting": "Nym bağlanıyor",
+    "nym-retrying": "Nym bağlantısı deneniyor",
+    "nym-off": "Nym kapalı (açık ağ)",
+    "nym-lost": "Nym bağlantısı kesildi",
+    "nym-restart": "Yeniden başlatmak için tıkla",
+    "nym-unavailable": "Nym kullanılamıyor",
+    "nym-settings": "Nym mixnet ayarları",
     "collapse": "Kenar çubuğunu daralt",
     "expand": "Kenar çubuğunu genişlet",
     "main": "Ana menü"
@@ -1079,6 +1092,7 @@
     "restore": "Cüzdanı geri yükle"
   },
   "lock": {
+    "title": "Tekrar hoş geldiniz",
     "text": "Cüzdanlarınızın kilidini açmak için kimliğinizi doğrulayın.",
     "failed": "Kimlik doğrulama iptal edildi veya başarısız oldu. Tekrar deneyin.",
     "unlock": "Kilidi aç",

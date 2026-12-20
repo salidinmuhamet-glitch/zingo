@@ -5,7 +5,6 @@ import { ContextApp } from "../../../context/ContextAppState";
 import { useI18n } from "../../../i18n/i18n";
 import routes from "../../../constants/routes.json";
 import { Card } from "../../ui/Card";
-import { EmptyState } from "../../ui/EmptyState";
 import Button from "../../ui/Button";
 import Icon from "../../ui/Icon";
 import styles from "../Dashboard.module.css";
@@ -15,20 +14,22 @@ export const NoWallet = () => {
   const { t } = useI18n();
   const navigate = useNavigate();
   return (
-    <Card>
-      <EmptyState
-        icon={WalletIcon}
-        title={t("dashboard.no-wallets")}
-        action={
-          <Button
-            variant="primary"
-            icon={PlusIcon}
-            onClick={() => navigate(routes.ADDNEWWALLET, { state: { mode: "addnew" } })}
-          >
-            {t("wallets.add")}
-          </Button>
-        }
-      />
+    <Card className={styles.noWallet}>
+      <div className={styles.intro}>
+        <span className={styles.walletMark}>
+          <Icon icon={WalletIcon} size="token-lg" />
+        </span>
+        <h2 className={styles.introTitle}>{t("dashboard.no-wallets")}</h2>
+        <p className={styles.introText}>{t("startup.empty-text")}</p>
+        <Button
+          variant="primary"
+          icon={PlusIcon}
+          onClick={() => navigate(routes.ADDNEWWALLET, { state: { mode: "addnew" } })}
+        >
+          {t("wallets.add")}
+        </Button>
+      </div>
+      <div className={styles.introArt} aria-hidden="true" />
     </Card>
   );
 };

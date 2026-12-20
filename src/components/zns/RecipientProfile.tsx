@@ -1,31 +1,44 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BadgeCheckIcon, SearchIcon } from "lucide-react";
+import { BadgeCheckIcon, CircleAlertIcon, Link2Icon, SearchIcon } from "lucide-react";
 import { useI18n } from "../../i18n/i18n";
+import Avatar from "../ui/Avatar";
+import Icon from "../ui/Icon";
 import Button from "../ui/Button";
 import { StatusPill } from "../ui/Badge";
 import { errorKey, recipientProfile, ProfileResult } from "./client";
 import styles from "./Zns.module.css";
 
-export function Identity({ profile, status }: ProfileResult) {
+export function Identity({ profile, status, compact }: ProfileResult & { compact?: boolean }) {
   const { t } = useI18n();
   return (
     <div className={styles.stack}>
-      <div className={styles.line}>
-        <strong>{profile.name}.zcash</strong>
-        <StatusPill tone={profile.verified ? "accent" : "muted"} icon={profile.verified ? BadgeCheckIcon : undefined}>
-          {t(profile.verified ? "zns.verified" : "zns.unverified")}
-        </StatusPill>
+      <div className={styles.recipient}>
+        {!compact && <Avatar name={profile.name} tone="neutral" size="medium" />}
+        <div className={styles.recipientName}>
+          <strong>
+            {compact && "Zcash.me · "}
+            {profile.name}.zcash
+          </strong>
+          <StatusPill tone={profile.verified ? "accent" : "muted"} icon={profile.verified ? BadgeCheckIcon : undefined}>
+            {t(profile.verified ? "zns.verified" : "zns.unverified")}
+          </StatusPill>
+        </div>
       </div>
-      <bdi className={styles.address}>{profile.address}</bdi>
+      <div className={styles.dataBlock}>
+        <span className={styles.hint}>{t("zns.address")}</span>
+        <bdi className={styles.address}>{profile.address}</bdi>
+      </div>
       {status !== "matched" ? (
         <div className={styles.notice} role="alert">
-          {t("zns.profile-" + status)}
+          <Icon icon={CircleAlertIcon} size="md" />
+          <span>{t("zns.profile-" + status)}</span>
         </div>
       ) : profile.socials.length === 0 ? (
         <span className={styles.hint}>{t("zns.no-links")}</span>
       ) : (
         profile.socials.map((social, index) => (
-          <div key={index} className={styles.line}>
+          <div key={index} className={styles.social}>
+            <Icon icon={Link2Icon} size="md" />
             <bdi className={styles.link}>{social.url}</bdi>
             <StatusPill tone={social.verified ? "accent" : "muted"}>
               {t(social.verified ? "zns.link-verified" : "zns.link-unverified")}
@@ -82,7 +95,7 @@ export default function RecipientProfile({
   return (
     <div className={styles.review} aria-live="polite">
       {profile ? (
-        <Identity {...profile} />
+        <Identity {...profile} compact />
       ) : (
         <>
           <Button variant="text" size="small" icon={SearchIcon} onClick={check} busy={busy}>

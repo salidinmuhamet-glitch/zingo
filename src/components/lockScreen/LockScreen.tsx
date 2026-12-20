@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { LockIcon } from "lucide-react";
-import APP_VERSION from "../../version";
+import { FingerprintIcon, LockKeyholeIcon } from "lucide-react";
 import { useI18n } from "../../i18n/i18n";
 import AlertBanner from "../ui/AlertBanner";
 import Button from "../ui/Button";
@@ -40,19 +39,16 @@ const LockScreen: React.FC<Props> = ({ onUnlock }) => {
   return (
     <FullScreen>
       <span className={styles.tile} aria-hidden="true">
-        <Icon icon={LockIcon} size="md" />
+        <Icon icon={LockKeyholeIcon} size="2x" />
       </span>
-      <div>
-        <h1 className={styles.title}>Zingo PC</h1>
-        <div className={styles.version}>v{APP_VERSION}</div>
-      </div>
+      <h2 className={styles.title}>{t("lock.title")}</h2>
       <p className={styles.text}>{t("lock.text")}</p>
       {failed && (
         <AlertBanner tone="danger" className={styles.failed}>
           {t("lock.failed")}
         </AlertBanner>
       )}
-      <Button variant="primary" onClick={handleUnlock} disabled={loading}>
+      <Button variant="primary" icon={FingerprintIcon} onClick={handleUnlock} busy={loading} className={styles.unlock}>
         {loading ? t("lock.authenticating") : t("lock.unlock")}
       </Button>
     </FullScreen>

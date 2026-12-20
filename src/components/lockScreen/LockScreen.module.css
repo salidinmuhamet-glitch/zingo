@@ -1,9 +1,8 @@
 .tile {
   display: grid;
   place-items: center;
-  align-self: center;
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-lg);
   background: var(--bg-accent-subtle);
   color: var(--fg-accent);
@@ -11,23 +10,27 @@
 
 .title {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: clamp(30px, 3.15vw, 42px);
   font-weight: var(--weight-bold);
-}
-
-.version {
-  color: var(--fg-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .text {
   margin: 0;
   color: var(--fg-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
+  font-size: var(--text-md);
+  line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .failed {
   text-align: left;
+}
+
+button.unlock {
+  min-height: 50px;
+  margin-top: var(--space-8);
+  font-size: var(--text-md);
 }
